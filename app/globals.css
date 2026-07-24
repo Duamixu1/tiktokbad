@@ -15,8 +15,9 @@
 html,
 body {
   width: 100%;
-  min-height: 100%;
+  height: 100%;
   margin: 0;
+  overflow: hidden;
   background: #111216;
   color: #fff;
   font-family:
@@ -272,40 +273,23 @@ video {
 }
 
 .music-save-button {
-  padding: 7px 2px;
-  border: 1px solid rgb(37 244 238 / 0.62);
-  border-radius: 15px;
-  background: rgb(6 16 20 / 0.56);
-  box-shadow: 0 0 24px rgb(37 244 238 / 0.14);
-  backdrop-filter: blur(10px);
+  padding: 0;
 }
 
 .music-save-button .ui-icon {
-  color: var(--cyan);
-}
-
-.music-save-button em {
-  position: absolute;
-  top: -7px;
-  right: -4px;
-  padding: 2px 4px;
-  border-radius: 4px;
-  color: #071011;
-  font-size: 7px;
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  text-shadow: none;
-  background: var(--cyan);
+  color: #fff;
 }
 
 .music-save-button.collected {
-  border-color: var(--pink);
-  background: rgb(255 44 85 / 0.18);
+  background: none;
 }
 
 .music-save-button.collected .ui-icon {
   color: var(--pink);
+}
+
+.action-rail .favorited .ui-icon {
+  color: #ffd43b;
 }
 
 .feed-copy {
@@ -1706,14 +1690,21 @@ video {
 
 @media (max-width: 520px) {
   .app-stage {
+    position: fixed;
+    inset: 0;
     display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
     padding: 0;
+    overflow: hidden;
+    background: var(--ink);
   }
 
   .phone-shell {
     width: 100%;
-    height: 100dvh;
-    min-height: 560px;
+    height: 100%;
+    min-height: 0;
     border: 0;
     border-radius: 0;
     box-shadow: none;

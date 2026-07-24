@@ -32,6 +32,7 @@ type MusicItem = {
 };
 
 type DemoState = {
+  isFavorited: boolean;
   isCollected: boolean;
   selectedMusicId: string | null;
   isPublished: boolean;
@@ -144,6 +145,7 @@ const musicItems: MusicItem[] = [
 ];
 
 const initialState: DemoState = {
+  isFavorited: false,
   isCollected: false,
   selectedMusicId: null,
   isPublished: false,
@@ -229,11 +231,13 @@ function BottomNav({
 
 function FeedScreen({
   state,
+  onFavorite,
   onCollect,
   onNavigate,
   showToast,
 }: {
   state: DemoState;
+  onFavorite: () => void;
   onCollect: () => void;
   onNavigate: (screen: Screen) => void;
   showToast: (message: string) => void;
@@ -297,13 +301,21 @@ function FeedScreen({
         </button>
         <button
           type="button"
+          className={state.isFavorited ? "favorited" : ""}
+          onClick={onFavorite}
+          aria-label={state.isFavorited ? "取消收藏作品" : "收藏作品"}
+        >
+          <Icon>{state.isFavorited ? "★" : "☆"}</Icon>
+          <span>{state.isFavorited ? "已收藏" : "收藏"}</span>
+        </button>
+        <button
+          type="button"
           className={`music-save-button ${state.isCollected ? "collected" : ""}`}
           onClick={onCollect}
           aria-label={state.isCollected ? "取消收藏到音乐馆" : "收藏到音乐馆"}
         >
           <Icon>♫</Icon>
           <span>{state.isCollected ? "已入馆" : "音乐馆"}</span>
-          <em>NEW</em>
         </button>
         <button type="button" onClick={() => showToast("已生成分享链接")}>
           <Icon>↗</Icon>
@@ -725,6 +737,11 @@ export default function Home() {
     showToast(state.isCollected ? "已从音乐馆移除" : "已收藏到音乐馆 ♪");
   };
 
+  const toggleFavorite = () => {
+    setState((current) => ({ ...current, isFavorited: !current.isFavorited }));
+    showToast(state.isFavorited ? "已取消收藏" : "已收藏作品");
+  };
+
   const confirmMusic = (id: string) => {
     setState((current) => ({ ...current, selectedMusicId: id }));
     setPickerOpen(false);
@@ -745,6 +762,7 @@ export default function Home() {
         {screen === "feed" && (
           <FeedScreen
             state={state}
+            onFavorite={toggleFavorite}
             onCollect={toggleCollection}
             onNavigate={navigate}
             showToast={showToast}
