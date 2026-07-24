@@ -5,10 +5,6 @@ example.mp4
 dist
 outputs
 work
-db
-drizzle
-examples
 worker
 build
 vite.config.ts
-drizzle.config.ts

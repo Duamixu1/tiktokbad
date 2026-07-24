@@ -705,14 +705,18 @@ export default function Home() {
   const toastTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) setState({ ...initialState, ...JSON.parse(saved) });
-    } catch {
-      // A blocked storage API should not interrupt the demo.
-    } finally {
-      setStorageReady(true);
-    }
+    const restoreTimer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved) setState({ ...initialState, ...JSON.parse(saved) });
+      } catch {
+        // A blocked storage API should not interrupt the demo.
+      } finally {
+        setStorageReady(true);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(restoreTimer);
   }, []);
 
   useEffect(() => {
