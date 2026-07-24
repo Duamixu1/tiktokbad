@@ -48,6 +48,10 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(css, /@media \(max-width:\s*520px\)/);
   assert.match(css, /\.app-stage\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;/s);
   assert.match(css, /\.phone-shell\s*\{[^}]*height:\s*100%;[^}]*min-height:\s*0;/s);
+  assert.match(
+    css,
+    /\.swipe-hint\s*\{[^}]*bottom:\s*calc\(70px \+ env\(safe-area-inset-bottom\)\);[^}]*z-index:\s*6;/s,
+  );
   assert.match(page, /isFavorited:\s*boolean/);
   assert.match(page, /isCollected:\s*boolean/);
   assert.match(page, /aria-label=\{state\.isFavorited \? "取消收藏作品" : "收藏作品"\}/);
