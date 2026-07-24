@@ -1,0 +1,14 @@
+example.mp4
+.openai
+.vinext
+.wrangler
+dist
+outputs
+work
+db
+drizzle
+examples
+worker
+build
+vite.config.ts
+drizzle.config.ts
