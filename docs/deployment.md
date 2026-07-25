@@ -10,7 +10,7 @@ npm run build
 npm run start
 ```
 
-`public/media/catalog/` 已随 Git 提交，普通克隆和构建可以直接展示 33 条视频 Feed。原始 `video/`、`name/`、`photo/` 不参与运行时部署。
+`public/media/catalog/` 已随 Git 提交，普通克隆和构建可以直接展示 43 条视频 Feed。原始 `video/`、`name/`、`photo/` 不参与运行时部署。
 
 ## 服务端环境变量
 
@@ -52,7 +52,7 @@ npm run ai:smoke
 
 ## 部署验收
 
-- 首页 33 条视频、封面和音轨均可读取。
+- 首页 43 条视频、封面和音轨均可读取。
 - 服务端环境中不存在 `NEXT_PUBLIC_DASHSCOPE_API_KEY`。
 - `POST /api/recommendations` 不返回 `SERVICE_NOT_CONFIGURED` 或 `INDEX_NOT_READY`。
 - 完成“收藏到音乐馆 → 拍照/样片 → 推荐 → 选择音乐 → 发布成功”流程。

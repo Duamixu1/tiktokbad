@@ -6,18 +6,24 @@ async function json(path) {
   return JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
 }
 
-test("uses one explicit primary analysis sample for every current work", async () => {
+test("uses one to three explicit analysis samples for every current work", async () => {
   const source = await json("../media/catalog-source.json");
   assert.equal(source.version, 2);
-  assert.equal(source.works.length, 33);
+  assert.equal(source.works.length, 43);
 
   for (const work of source.works) {
-    assert.equal(work.analysis.contentType, "single_image");
-    assert.equal(work.analysis.samples.length, 1);
+    assert.ok(["single_image", "multi_image", "video_style"].includes(work.analysis.contentType));
+    assert.ok(work.analysis.samples.length >= 1);
+    assert.ok(work.analysis.samples.length <= 3);
     assert.equal(
       work.analysis.samples.filter((sample) => sample.role === "primary").length,
       1,
     );
+    if (work.analysis.contentType === "single_image") {
+      assert.equal(work.analysis.samples.length, 1);
+    } else {
+      assert.ok(work.analysis.samples.length >= 2);
+    }
   }
 });
 
@@ -25,7 +31,7 @@ test("generated catalog uses authoritative samples and sampling hashes", async (
   const catalog = await json("../public/media/catalog/catalog.json");
   assert.equal(catalog.version, 4);
   assert.match(catalog.samplingConfigHash, /^[a-f0-9]{64}$/);
-  assert.equal(catalog.works.length, 33);
+  assert.equal(catalog.works.length, 43);
 
   const sampleIds = new Set();
   for (const work of catalog.works) {
@@ -45,7 +51,7 @@ test("generated catalog uses authoritative samples and sampling hashes", async (
     }
     assert.equal("frames" in work, false);
   }
-  assert.equal(sampleIds.size, 33);
+  assert.equal(sampleIds.size, 46);
 });
 
 test("media tooling exposes fallback sampling and contact sheets", async () => {
@@ -63,6 +69,8 @@ test("media tooling exposes fallback sampling and contact sheets", async () => {
   assert.match(script, /drawbox=x=0:y=0/);
   assert.match(script, /sourceCrop:\s*contentCrop/);
   assert.match(script, /--contact-sheets/);
+  assert.match(script, /artifacts", "media-analysis/);
+  assert.match(script, /媒体分析报告/);
   assert.equal(
     packageJson.scripts["media:contact-sheet"],
     "node scripts/prepare-media.mjs --contact-sheets",

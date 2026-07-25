@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "samplingConfigHash": "db76b91dd07415f37788eaf92a56284073c087ba526cca44aa51174201fdebce",
+  "samplingConfigHash": "4e568e09ce1f2ff02e3f7ab2fbe747d8fcf848849bc3e990848660ae6e4e7c44",
   "works": [
     {
       "workId": "work-001",
@@ -1519,7 +1519,491 @@
         "assetPath": "public/media/catalog/work-033/audio.m4a",
         "previewUrl": "/media/catalog/work-033/audio.m4a"
       }
+    },
+    {
+      "workId": "work-034",
+      "order": 34,
+      "author": "@Camile",
+      "caption": "喜欢自己比喜欢这个世界更重要 #07 #ncaa #网球",
+      "video": {
+        "assetPath": "public/media/catalog/work-034/video.mp4",
+        "url": "/media/catalog/work-034/video.mp4",
+        "width": 720,
+        "height": 1024,
+        "durationSeconds": 27,
+        "sourceCrop": {
+          "width": 720,
+          "height": 1024,
+          "x": 0,
+          "y": 96
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-034/poster.jpg",
+        "url": "/media/catalog/work-034/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "multi_image",
+        "samplingConfigHash": "6a930e21b58284a68b5ffe68faf47b2d0ede7a7f9d284ee80df81a3388cd43d1",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-034-sample-01",
+            "source": "video",
+            "role": "supporting",
+            "timestampSeconds": 1.353,
+            "assetPath": "public/media/catalog/work-034/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-034/analysis/sample-01.jpg"
+          },
+          {
+            "sampleId": "work-034-sample-02",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 10.206,
+            "assetPath": "public/media/catalog/work-034/analysis/sample-02.jpg",
+            "url": "/media/catalog/work-034/analysis/sample-02.jpg"
+          },
+          {
+            "sampleId": "work-034-sample-03",
+            "source": "video",
+            "role": "supporting",
+            "timestampSeconds": 25.698,
+            "assetPath": "public/media/catalog/work-034/analysis/sample-03.jpg",
+            "url": "/media/catalog/work-034/analysis/sample-03.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-034",
+        "title": "Camile的原声",
+        "artist": "Camile",
+        "durationSeconds": 27,
+        "assetPath": "public/media/catalog/work-034/audio.m4a",
+        "previewUrl": "/media/catalog/work-034/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-035",
+      "order": 35,
+      "author": "@📷花椒仁",
+      "caption": "命运的洪流不可阻挡，我们的回答是向前",
+      "video": {
+        "assetPath": "public/media/catalog/work-035/video.mp4",
+        "url": "/media/catalog/work-035/video.mp4",
+        "width": 720,
+        "height": 934,
+        "durationSeconds": 24,
+        "sourceCrop": {
+          "width": 1748,
+          "height": 2266,
+          "x": 96,
+          "y": 256
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-035/poster.jpg",
+        "url": "/media/catalog/work-035/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "single_image",
+        "samplingConfigHash": "f7926c33f23eee123e36e22081216206a43e1a8b2d53cf2396f253252c1ea4ff",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-035-sample-01",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 13.012,
+            "assetPath": "public/media/catalog/work-035/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-035/analysis/sample-01.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-035",
+        "title": "📷花椒仁的原声",
+        "artist": "📷花椒仁",
+        "durationSeconds": 24,
+        "assetPath": "public/media/catalog/work-035/audio.m4a",
+        "previewUrl": "/media/catalog/work-035/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-036",
+      "order": 36,
+      "author": "@龙龙龙王",
+      "caption": "“在蝉鸣不止的盛夏相遇又分开” #毕业 #转场 #变装 #毕业季 #学士服",
+      "video": {
+        "assetPath": "public/media/catalog/work-036/video.mp4",
+        "url": "/media/catalog/work-036/video.mp4",
+        "width": 720,
+        "height": 406,
+        "durationSeconds": 13,
+        "sourceCrop": {
+          "width": 1280,
+          "height": 720,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-036/poster.jpg",
+        "url": "/media/catalog/work-036/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "video_style",
+        "samplingConfigHash": "5786edf825a8bd865f97a774b52d2b16d7b1981da67f347a84fa062d58f465ac",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-036-sample-01",
+            "source": "video",
+            "role": "supporting",
+            "timestampSeconds": 2.708,
+            "assetPath": "public/media/catalog/work-036/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-036/analysis/sample-01.jpg"
+          },
+          {
+            "sampleId": "work-036-sample-02",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 6.857,
+            "assetPath": "public/media/catalog/work-036/analysis/sample-02.jpg",
+            "url": "/media/catalog/work-036/analysis/sample-02.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-036",
+        "title": "龙龙龙王的原声",
+        "artist": "龙龙龙王",
+        "durationSeconds": 13,
+        "assetPath": "public/media/catalog/work-036/audio.m4a",
+        "previewUrl": "/media/catalog/work-036/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-037",
+      "order": 37,
+      "author": "@什么颖",
+      "caption": "命运的洪流不可阻挡，我的回答是向前 #毕业 #毕业季 #毕业照",
+      "video": {
+        "assetPath": "public/media/catalog/work-037/video.mp4",
+        "url": "/media/catalog/work-037/video.mp4",
+        "width": 720,
+        "height": 540,
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 912,
+          "x": 832,
+          "y": 624
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-037/poster.jpg",
+        "url": "/media/catalog/work-037/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "single_image",
+        "samplingConfigHash": "f2bb181f1eeddd4989e70cffa87cb2ee79e65c9b1888fd365f47790f1f2093b9",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-037-sample-01",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 16.252,
+            "assetPath": "public/media/catalog/work-037/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-037/analysis/sample-01.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-037",
+        "title": "什么颖的原声",
+        "artist": "什么颖",
+        "durationSeconds": 30,
+        "assetPath": "public/media/catalog/work-037/audio.m4a",
+        "previewUrl": "/media/catalog/work-037/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-038",
+      "order": 38,
+      "author": "@jnfj",
+      "caption": "此刻，全部镜头在我身上 #毕业照 #学士服 #毕业",
+      "video": {
+        "assetPath": "public/media/catalog/work-038/video.mp4",
+        "url": "/media/catalog/work-038/video.mp4",
+        "width": 720,
+        "height": 564,
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 952,
+          "x": 770,
+          "y": 604
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-038/poster.jpg",
+        "url": "/media/catalog/work-038/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "single_image",
+        "samplingConfigHash": "ba886173ef3661026e82815c57b59d5dfeeae349add3e6e512330504ede7a45c",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-038-sample-01",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 16.252,
+            "assetPath": "public/media/catalog/work-038/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-038/analysis/sample-01.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-038",
+        "title": "jnfj的原声",
+        "artist": "jnfj",
+        "durationSeconds": 30,
+        "assetPath": "public/media/catalog/work-038/audio.m4a",
+        "previewUrl": "/media/catalog/work-038/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-039",
+      "order": 39,
+      "author": "@极品刀削面",
+      "caption": "第8集｜江南又梦烟雨 #古风 #汉服",
+      "video": {
+        "assetPath": "public/media/catalog/work-039/video.mp4",
+        "url": "/media/catalog/work-039/video.mp4",
+        "width": 720,
+        "height": 962,
+        "durationSeconds": 27,
+        "sourceCrop": {
+          "width": 1348,
+          "height": 1800,
+          "x": 226,
+          "y": 300
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-039/poster.jpg",
+        "url": "/media/catalog/work-039/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "single_image",
+        "samplingConfigHash": "396aac0496066295229ca94aa3c3249a02929c0e88f9fefedf9559ba7a887c14",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-039-sample-01",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 14.632,
+            "assetPath": "public/media/catalog/work-039/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-039/analysis/sample-01.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-039",
+        "title": "极品刀削面的原声",
+        "artist": "极品刀削面",
+        "durationSeconds": 27,
+        "assetPath": "public/media/catalog/work-039/audio.m4a",
+        "previewUrl": "/media/catalog/work-039/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-040",
+      "order": 40,
+      "author": "@姜姜小饼",
+      "caption": "琴声何来，生死难猜，用一生去等待 #马面裙 #园林 #中式美学",
+      "video": {
+        "assetPath": "public/media/catalog/work-040/video.mp4",
+        "url": "/media/catalog/work-040/video.mp4",
+        "width": 720,
+        "height": 526,
+        "durationSeconds": 28,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 886,
+          "x": 832,
+          "y": 650
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-040/poster.jpg",
+        "url": "/media/catalog/work-040/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "single_image",
+        "samplingConfigHash": "b9c243611d23a7f914b265f5bb525afbf7ee6a92ad4fd10d3b91b271a45b55b1",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-040-sample-01",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 15.172,
+            "assetPath": "public/media/catalog/work-040/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-040/analysis/sample-01.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-040",
+        "title": "姜姜小饼的原声",
+        "artist": "姜姜小饼",
+        "durationSeconds": 28,
+        "assetPath": "public/media/catalog/work-040/audio.m4a",
+        "previewUrl": "/media/catalog/work-040/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-041",
+      "order": 41,
+      "author": "@苏木🏃",
+      "caption": "人和人究竟需要多少涟漪才能细水长流 #于人于物于心于迹 #龙潭公园",
+      "video": {
+        "assetPath": "public/media/catalog/work-041/video.mp4",
+        "url": "/media/catalog/work-041/video.mp4",
+        "width": 720,
+        "height": 540,
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 912,
+          "x": 830,
+          "y": 624
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-041/poster.jpg",
+        "url": "/media/catalog/work-041/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "single_image",
+        "samplingConfigHash": "1a79cf3009757536255d558b19aa1ade6f58990a5618d22e9871a89dba3c0649",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-041-sample-01",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 16.252,
+            "assetPath": "public/media/catalog/work-041/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-041/analysis/sample-01.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-041",
+        "title": "苏木🏃的原声",
+        "artist": "苏木🏃",
+        "durationSeconds": 30,
+        "assetPath": "public/media/catalog/work-041/audio.m4a",
+        "previewUrl": "/media/catalog/work-041/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-042",
+      "order": 42,
+      "author": "@桂皮",
+      "caption": "灯火葳蕤，揉皱你眼眉 #medm",
+      "video": {
+        "assetPath": "public/media/catalog/work-042/video.mp4",
+        "url": "/media/catalog/work-042/video.mp4",
+        "width": 720,
+        "height": 660,
+        "durationSeconds": 23,
+        "sourceCrop": {
+          "width": 922,
+          "height": 846,
+          "x": 1124,
+          "y": 690
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-042/poster.jpg",
+        "url": "/media/catalog/work-042/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "single_image",
+        "samplingConfigHash": "272aa3b042ecae8f161a053ecd801bda9ac5772086a5917d270e9fa8605ba8c6",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-042-sample-01",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 12.459,
+            "assetPath": "public/media/catalog/work-042/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-042/analysis/sample-01.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-042",
+        "title": "桂皮的原声",
+        "artist": "桂皮",
+        "durationSeconds": 23,
+        "assetPath": "public/media/catalog/work-042/audio.m4a",
+        "previewUrl": "/media/catalog/work-042/audio.m4a"
+      }
+    },
+    {
+      "workId": "work-043",
+      "order": 43,
+      "author": "@铁wen",
+      "caption": "我知山好，也知水好，唯独不知你好不好",
+      "video": {
+        "assetPath": "public/media/catalog/work-043/video.mp4",
+        "url": "/media/catalog/work-043/video.mp4",
+        "width": 720,
+        "height": 406,
+        "durationSeconds": 24,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 684,
+          "x": 1312,
+          "y": 738
+        }
+      },
+      "cover": {
+        "assetPath": "public/media/catalog/work-043/poster.jpg",
+        "url": "/media/catalog/work-043/poster.jpg"
+      },
+      "analysis": {
+        "contentType": "single_image",
+        "samplingConfigHash": "3b5a1fcd195517163fdf64b6a488ce201b9f1ca0259e6b91c5b70482657eefeb",
+        "fallback": false,
+        "samples": [
+          {
+            "sampleId": "work-043-sample-01",
+            "source": "video",
+            "role": "primary",
+            "timestampSeconds": 13.012,
+            "assetPath": "public/media/catalog/work-043/analysis/sample-01.jpg",
+            "url": "/media/catalog/work-043/analysis/sample-01.jpg"
+          }
+        ]
+      },
+      "music": {
+        "id": "music-043",
+        "title": "铁wen的原声",
+        "artist": "铁wen",
+        "durationSeconds": 24,
+        "assetPath": "public/media/catalog/work-043/audio.m4a",
+        "previewUrl": "/media/catalog/work-043/audio.m4a"
+      }
     }
   ],
-  "generatedAt": "2026-07-25T08:20:13.261Z"
+  "generatedAt": "2026-07-25T13:28:04.978Z"
 }

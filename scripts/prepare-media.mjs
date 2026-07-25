@@ -21,6 +21,7 @@ const outputRoot = path.join(root, "public", "media", "catalog");
 const catalogPath = path.join(outputRoot, "catalog.json");
 const statePath = path.join(outputRoot, ".media-state.json");
 const contactSheetRoot = path.join(root, "media", "contact-sheets");
+const mediaAnalysisReportRoot = path.join(root, "artifacts", "media-analysis");
 const checkOnly = process.argv.includes("--check");
 const contactSheetMode = process.argv.includes("--contact-sheets");
 const workArgument = process.argv.find((argument) => argument.startsWith("--work="));
@@ -88,6 +89,25 @@ function formatWorkId(number) {
 
 function formatMusicId(number) {
   return `music-${String(number).padStart(3, "0")}`;
+}
+
+function validateWorks(works) {
+  if (!Array.isArray(works) || works.length === 0) {
+    fail("catalog-source.json 必须包含至少一条作品");
+  }
+  const numbers = works.map((work) => work.number);
+  const expectedNumbers = Array.from({ length: works.length }, (_, index) => index + 1);
+  if (JSON.stringify(numbers) !== JSON.stringify(expectedNumbers)) {
+    fail("catalog-source.json 的作品编号必须从 1 开始连续递增");
+  }
+  for (const work of works) {
+    if (typeof work.author !== "string" || !work.author.trim()) {
+      fail(`${work.number} 号作品缺少作者`);
+    }
+    if (typeof work.caption !== "string" || !work.caption.trim()) {
+      fail(`${work.number} 号作品缺少文案`);
+    }
+  }
 }
 
 function seconds(value) {
@@ -327,6 +347,12 @@ function sampleFilename(index) {
   return `sample-${String(index + 1).padStart(2, "0")}.jpg`;
 }
 
+function contactSheetTimestamps(duration) {
+  return Array.from({ length: 12 }, (_, index) =>
+    Number((duration * (0.05 + (0.9 * index) / 11)).toFixed(3))
+  );
+}
+
 function extractSample(input, sample, destination, label, contentCrop) {
   const inputArgs = sample.source === "video"
     ? ["-ss", sample.timestampSeconds.toFixed(3), "-i", input]
@@ -458,6 +484,7 @@ async function processWork(source, sourceHash, previousState, totalWorks) {
       sourceHash,
       analysisHash: analysis.samplingConfigHash,
       contentCrop,
+      sourceDurationSeconds: Number(duration.toFixed(3)),
     },
     work: {
       workId,
@@ -512,9 +539,7 @@ async function generateContactSheet(work) {
   const sheetDir = path.join(contactSheetRoot, workId);
   await rm(sheetDir, { recursive: true, force: true });
   await mkdir(sheetDir, { recursive: true });
-  const timestamps = Array.from({ length: 12 }, (_, index) =>
-    Number((duration * (0.05 + (0.9 * index) / 11)).toFixed(3))
-  );
+  const timestamps = contactSheetTimestamps(duration);
   for (const [index, timestamp] of timestamps.entries()) {
     const filename = `thumb-${String(index + 1).padStart(2, "0")}.jpg`;
     extractSample(
@@ -563,6 +588,149 @@ async function generateContactSheets(works) {
   console.log(`入口：${path.relative(root, path.join(contactSheetRoot, "index.html"))}`);
 }
 
+function pathToUrl(value) {
+  return value.split(path.sep).map(encodeURIComponent).join("/");
+}
+
+async function writeMediaAnalysisReport(catalog, results) {
+  const runId = catalog.generatedAt.replaceAll(":", "-").replaceAll(".", "-");
+  const reportDir = path.join(mediaAnalysisReportRoot, runId);
+  await mkdir(reportDir, { recursive: true });
+  const works = [];
+
+  for (const [index, work] of catalog.works.entries()) {
+    const result = results[index];
+    const workId = work.workId;
+    const candidateTimestamps = contactSheetTimestamps(result.state.sourceDurationSeconds);
+    const candidates = [];
+    for (const [candidateIndex, timestampSeconds] of candidateTimestamps.entries()) {
+      const filename = `thumb-${String(candidateIndex + 1).padStart(2, "0")}.jpg`;
+      const candidatePath = path.join(contactSheetRoot, workId, filename);
+      candidates.push({
+        index: candidateIndex + 1,
+        timestampSeconds,
+        path: path.relative(root, candidatePath).split(path.sep).join("/"),
+        available: await exists(candidatePath),
+      });
+    }
+
+    const samples = [];
+    for (const sample of work.analysis.samples) {
+      const absolutePath = path.resolve(root, sample.assetPath);
+      const sampleProbe = probe(absolutePath);
+      const imageStream = sampleProbe.streams.find((stream) => stream.codec_type === "video");
+      samples.push({
+        ...sample,
+        width: imageStream.width,
+        height: imageStream.height,
+        sha256: await sha256(absolutePath),
+        runtimePath: absolutePath,
+      });
+    }
+
+    works.push({
+      workId,
+      number: work.order,
+      author: work.author,
+      caption: work.caption,
+      sourceVideo: `video/${work.order}.mp4`,
+      sourceVideoSha256: result.state.sourceHash,
+      sourceDurationSeconds: result.state.sourceDurationSeconds,
+      contentType: work.analysis.contentType,
+      samplingConfigHash: work.analysis.samplingConfigHash,
+      sourceCrop: work.video.sourceCrop,
+      outputVideo: {
+        width: work.video.width,
+        height: work.video.height,
+        durationSeconds: work.video.durationSeconds,
+        assetPath: work.video.assetPath,
+        runtimePath: path.resolve(root, work.video.assetPath),
+      },
+      contactSheetPath: `media/contact-sheets/${workId}/index.html`,
+      candidates,
+      samples,
+    });
+  }
+
+  const manifest = {
+    version: 1,
+    runId,
+    generatedAt: catalog.generatedAt,
+    catalogVersion: catalog.version,
+    catalogSamplingConfigHash: catalog.samplingConfigHash,
+    workCount: works.length,
+    sampleCount: works.reduce((sum, work) => sum + work.samples.length, 0),
+    works,
+  };
+  await writeFile(
+    path.join(reportDir, "manifest.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+  );
+
+  const workSections = works.map((work) => {
+    const contactSheetAbsolutePath = path.join(root, work.contactSheetPath);
+    const contactSheetUrl = pathToUrl(path.relative(reportDir, contactSheetAbsolutePath));
+    const sampleFigures = work.samples.map((sample) => {
+      const sampleUrl = pathToUrl(path.relative(reportDir, sample.runtimePath));
+      const source = sample.source === "video"
+        ? `${sample.timestampSeconds.toFixed(3)}s`
+        : sample.path;
+      return `<figure class="sample ${sample.role}"><img src="${sampleUrl}" alt="${escapeHtml(sample.sampleId)}"><figcaption><strong>${escapeHtml(sample.role)}</strong> · ${escapeHtml(source)}<br>${sample.width}×${sample.height}<br><code>${sample.sha256}</code></figcaption></figure>`;
+    }).join("\n");
+    const candidateFigures = work.candidates.filter((candidate) => candidate.available)
+      .map((candidate) => {
+        const candidateUrl = pathToUrl(
+          path.relative(reportDir, path.join(root, candidate.path)),
+        );
+        return `<figure><img src="${candidateUrl}" alt="候选帧 ${candidate.index}"><figcaption>${String(candidate.index).padStart(2, "0")} · ${candidate.timestampSeconds.toFixed(3)}s</figcaption></figure>`;
+      }).join("\n");
+    const crop = work.sourceCrop;
+    return `<section>
+      <header><div><h2>${escapeHtml(work.workId)} · ${escapeHtml(work.author)}</h2><p>${escapeHtml(work.caption)}</p></div><span class="type">${escapeHtml(work.contentType)}</span></header>
+      <dl>
+        <div><dt>原始视频</dt><dd>${escapeHtml(work.sourceVideo)} · ${work.sourceDurationSeconds.toFixed(3)}s</dd></div>
+        <div><dt>内容裁剪</dt><dd>${crop.width}×${crop.height} +${crop.x}+${crop.y}</dd></div>
+        <div><dt>网页视频</dt><dd>${work.outputVideo.width}×${work.outputVideo.height} · ${work.outputVideo.durationSeconds}s</dd></div>
+        <div><dt>采样配置哈希</dt><dd><code>${work.samplingConfigHash}</code></dd></div>
+      </dl>
+      <h3>最终权威分析样本</h3>
+      <div class="samples">${sampleFigures}</div>
+      <div class="candidate-title"><h3>12 帧联系表候选</h3><a href="${contactSheetUrl}">打开独立联系表</a></div>
+      <div class="candidates">${candidateFigures || "<p>尚未生成联系表</p>"}</div>
+    </section>`;
+  }).join("\n");
+  const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>媒体分析报告 · ${escapeHtml(runId)}</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:#0b0d12;color:#f4f5f7}
+    *{box-sizing:border-box}body{margin:0;padding:32px}main{max-width:1440px;margin:auto}
+    h1,h2,h3,p{margin-top:0}h1{margin-bottom:8px}h2{margin-bottom:6px}h3{font-size:15px;margin:20px 0 10px}
+    a{color:#91b7ff}.summary{color:#aab1c0;margin-bottom:28px}section{margin:0 0 32px;padding:22px;background:#151923;border:1px solid #252b38;border-radius:16px}
+    header,.candidate-title{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}.type{padding:5px 9px;border-radius:999px;background:#272e3e;color:#c9d7f5;font-size:12px}
+    dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin:16px 0}dl div{min-width:0}dt{color:#8e96a7;font-size:12px}dd{margin:2px 0 0;overflow-wrap:anywhere}
+    code{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#b8c8ea;overflow-wrap:anywhere}
+    .samples,.candidates{display:grid;gap:10px}.samples{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}.candidates{grid-template-columns:repeat(6,minmax(0,1fr))}
+    figure{margin:0;overflow:hidden;background:#0b0e14;border:1px solid #272d39;border-radius:10px}figure.primary{border-color:#65d59a;box-shadow:0 0 0 1px #65d59a}
+    img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}figcaption{padding:8px 10px;color:#aeb6c7;font-size:12px;line-height:1.5}
+    .sample img{aspect-ratio:auto;max-height:360px;object-fit:contain}
+    @media(max-width:800px){body{padding:14px}section{padding:14px}.candidates{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:1fr}header{display:block}.type{display:inline-block;margin-bottom:12px}}
+  </style>
+</head>
+<body><main>
+  <h1>媒体分析报告</h1>
+  <p class="summary">${manifest.workCount} 篇作品 · ${manifest.sampleCount} 张权威样本 · 生成于 ${escapeHtml(catalog.generatedAt)} · <a href="manifest.json">manifest.json</a></p>
+  ${workSections}
+</main></body></html>
+`;
+  const reportPath = path.join(reportDir, "index.html");
+  await writeFile(reportPath, html);
+  return reportPath;
+}
+
 function catalogCore(catalog) {
   return {
     version: catalog.version,
@@ -576,9 +744,7 @@ async function main() {
   assertBinary("ffprobe");
   const sourceManifest = JSON.parse(await readFile(sourceManifestPath, "utf8"));
   const works = sourceManifest.works;
-  if (!Array.isArray(works) || works.length !== 33) {
-    fail("catalog-source.json 必须包含 33 条作品");
-  }
+  validateWorks(works);
   const hashes = await validateNumberedFiles(works);
   if (contactSheetMode) {
     await generateContactSheets(works);
@@ -640,9 +806,11 @@ async function main() {
       works: Object.fromEntries(results.map((result) => [result.work.order, result.state])),
     }, null, 2)}\n`,
   );
+  const reportPath = await writeMediaAnalysisReport(catalog, results);
   console.log(
     `完成：${results.length} 条作品，共 ${results.reduce((sum, result) => sum + result.work.analysis.samples.length, 0)} 张权威分析图`,
   );
+  console.log(`媒体分析报告：${path.relative(root, reportPath)}`);
 }
 
 await main();

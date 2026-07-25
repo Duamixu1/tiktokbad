@@ -38,6 +38,7 @@ yarn-error.log*
 next-env.d.ts
 /outputs/
 /work/
+/artifacts/
 
 # Original source media stays local; the web-optimized public catalog is versioned.
 /example.mp4

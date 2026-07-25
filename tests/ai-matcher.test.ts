@@ -212,8 +212,8 @@ test("rejects unknown library works before provider calls", async () => {
   );
 });
 
-test("returns all 33 works and reranks them in four-work batches", async () => {
-  const works: MediaCatalog["works"] = Array.from({ length: 33 }, (_, indexPosition) => {
+test("returns all 43 works and reranks them in four-work batches", async () => {
+  const works: MediaCatalog["works"] = Array.from({ length: 43 }, (_, indexPosition) => {
     const number = String(indexPosition + 1).padStart(3, "0");
     return {
       workId: `work-${number}`,
@@ -281,8 +281,8 @@ test("returns all 33 works and reranks them in four-work batches", async () => {
     loadAsset: async () => query,
   });
 
-  assert.equal(result.returnedCount, 33);
-  assert.deepEqual(batchSizes, [4, 4, 4, 4, 4, 4, 4, 4, 1]);
+  assert.equal(result.returnedCount, 43);
+  assert.deepEqual(batchSizes, [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3]);
 });
 
 test("validates provider configuration and structured scene output", () => {
