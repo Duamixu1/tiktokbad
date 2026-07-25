@@ -546,6 +546,35 @@ test("repairs one structurally invalid provider response without exposing it", a
   }
 });
 
+test("surfaces nested OpenAI-compatible DashScope errors", async () => {
+  const config = getAiConfig({
+    DASHSCOPE_API_KEY: "test-key",
+    AI_EMBEDDING_DIMENSION: "2",
+  });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({
+      error: {
+        message: "Access denied: overdue-payment",
+        code: "Arrearage",
+      },
+    }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    })) as typeof fetch;
+  try {
+    await assert.rejects(
+      () => createDashScopeProviders(config).analysis.analyzeImage(query),
+      (error) =>
+        error instanceof AiProviderError &&
+        error.status === 400 &&
+        error.message === "Access denied: overdue-payment",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("uses qwen vl chat once and validates every candidate score", async () => {
   const config = getAiConfig({
     DASHSCOPE_API_KEY: "test-key",

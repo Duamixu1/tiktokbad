@@ -2,7 +2,7 @@
 
 开始日期：2026-07-25
 同步日期：2026-07-26
-状态：**进行中；Provider 与模型已冻结，等待补齐当前 49 样本的非同帧基线**
+状态：**进行中；人工基准已完成，泛化基准因账户额度在最后 2 个无关用例处中断**
 
 ## 2026-07-26 精排方案调整
 
@@ -52,6 +52,48 @@ npm run ai:smoke -- --representative
 
 该结果证明同帧检索在不同题材和多图作品上都不是随机输出；它不替代人工照片相关性评测，后者仍用于验证非同帧、跨题材情绪匹配。
 
+## 当前 49 样本阶段 4D 基线
+
+### 人工照片
+
+报告：
+
+```text
+artifacts/ai-evaluation/qwen-flash-human-49-20260726/
+```
+
+- 3 个用例、6 次推荐全部成功，请求错误率为 0，平均延迟 21.0 秒。
+- 0/3 达到全部硬验收；已标注 NDCG@5 为 0.860，Recall@5 为 0.500。
+- 重复 Top 1 一致率为 33.3%，重复 Top 5 Jaccard 为 0.778，说明免费精排存在明显输出波动。
+- `photo/1.jpg`：work-023、008、024 分别为第 1、2、6，work-004 第 38；Top 7 覆盖 3/4。模型看到了女性、窗边和雨天，但主情绪仍为温柔治愈，次情绪为浪漫松弛。
+- `photo/2.jpg`：work-038、036、037、035 分列第 1～4，目标 work-034 第 14。模型正确识别毕业照，但主情绪仍为阳光青春而非酷燃热血。
+- `photo/3.jpg`：work-041 第 1，但 work-040、042、043、039 分列第 9、12、13、38；Top 7 只覆盖 1/5。模型识别了青年男性和中式园林，主情绪仍偏为阳光青春。
+
+这份结果是当前 43 篇、49 样本、固定三段模型配置下的正式人工基线。它证明链路成功，不证明人工相关性已经达标。
+
+### 留出、鲁棒性和无关图片
+
+首次报告：
+
+```text
+artifacts/ai-evaluation/qwen-flash-generalization-49-20260726/
+```
+
+- 3 个未进入索引的留出帧全部正确返回原作品 Top 1，综合分为 96～99。
+- 12 个 JPEG 重压缩、中心裁剪、缩放和亮度/对比度变体全部正确返回原作品 Top 1，综合分为 97～99。
+- 前 15 个用例的请求错误率为 0，证明当前链路不是只记住精确图片文件。
+- 运行到两个无关图片时，DashScope 返回 `Arrearage/overdue-payment`；两者没有产生推荐结果，不能据此判断 `lowConfidence`。
+- Provider 适配器已补充兼容接口嵌套 `error.message` 的解析，后续报告会显示真实账户错误，不再退化为模糊的 HTTP 400。
+
+账户恢复后只补跑两个失败用例：
+
+```bash
+npm run ai:eval -- \
+  --suite=holdout,robustness,unrelated \
+  --run-id=qwen-flash-generalization-49-20260726-r2 \
+  --resume-from=qwen-flash-generalization-49-20260726
+```
+
 ## 已完成
 
 - 使用真实 `qwen3-vl-flash` 画面分析和 `qwen3-vl-embedding` 向量生成 v3 索引。
@@ -61,6 +103,8 @@ npm run ai:smoke -- --representative
 - 当前默认同帧 smoke 与 7 个代表性查询全部通过：8/8 原作品 Top 1、视觉分 100、综合分 97～99。
 - work-015 的人像与风景样本均正确回到 work-015，同时得到不同事件和情绪判断。
 - 替换前的三张人工照片诊断完成 6/6 次请求，但 0/3 达到全部人工硬验收。
+- 当前 49 样本人工基准完成 6/6 次请求，错误率为 0，但仍为 0/3 硬验收通过。
+- 当前留出帧 3/3、上传变体 12/12 全部 Top 1；无关图片等待账户恢复后补跑。
 - 评测器已支持从旧报告安全续跑，只补跑 Provider 失败的用例。
 
 索引和大型报告是本地可重建产物，继续不进入 Git。
@@ -197,15 +241,16 @@ npm run ai:eval -- \
 
 旧报告的精排模型、接口和分数分布都已变化，原定的 `qwen-v3-full-baseline-20260725-r3` 续跑方案作废，不能复用旧方案的 41 个成功用例。
 
-当前索引有效，不需要重建。先按小套件补齐当前 49 样本基线：
+当前索引有效，不需要重建。人工照片和前 15 个泛化用例已经完成；恢复账户后只需续跑两个无关图片：
 
 ```bash
 npm run ai:index:check
-npm run ai:smoke -- --representative
-npm run ai:eval -- --suite=human --run-id=qwen-flash-human-49-<日期>
-npm run ai:eval -- --suite=holdout,robustness,unrelated --run-id=qwen-flash-generalization-49-<日期>
+npm run ai:eval -- \
+  --suite=holdout,robustness,unrelated \
+  --run-id=qwen-flash-generalization-49-20260726-r2 \
+  --resume-from=qwen-flash-generalization-49-20260726
 ```
 
-这两份新报告分别需要 6 次和 17 次推荐调用。所有请求成功并如实记录失败指标后，阶段 4 才能形成当前正式基线。完整 49 个同帧套件需要额外 49 次全候选多图请求，只在免费额度明确足够时追加；比赛 Demo 的必做真实性检查保持当前 8 个跨题材代表查询。
+续跑成功并如实记录无关图片指标后，阶段 4 才能形成当前完整正式基线。完整 49 个同帧套件需要额外 49 次全候选多图请求，只在免费额度明确足够时追加；比赛 Demo 的必做真实性检查保持当前 8 个跨题材代表查询。
 
 后续不再进行其他 Provider、付费 rerank 或视频直读选型；算法优化顺序以根目录 `plan.md` 为准。

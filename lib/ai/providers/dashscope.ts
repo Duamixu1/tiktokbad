@@ -72,10 +72,18 @@ async function postJson(
   const payload = await response.json().catch(() => ({})) as {
     code?: string;
     message?: string;
+    error?: {
+      code?: string;
+      message?: string;
+    };
   };
   if (!response.ok) {
     throw new AiProviderError(
-      payload.message || payload.code || `DashScope 请求失败 (${response.status})`,
+      payload.message ||
+        payload.error?.message ||
+        payload.code ||
+        payload.error?.code ||
+        `DashScope 请求失败 (${response.status})`,
       response.status,
     );
   }
