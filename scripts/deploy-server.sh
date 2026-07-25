@@ -4,7 +4,7 @@ set -Eeuo pipefail
 
 APP_NAME="${APP_NAME:-douyin-music-helper}"
 DEPLOY_SHA="${DEPLOY_SHA:?DEPLOY_SHA is required}"
-DEPLOY_DOMAIN="${DEPLOY_DOMAIN:-douyin.talentnetwork.com.cn}"
+DEPLOY_DOMAIN="${DEPLOY_DOMAIN:-douyin.sxlx.tech}"
 DEPLOY_AI_SMOKE="${DEPLOY_AI_SMOKE:-0}"
 ARCHIVE_PATH="${ARCHIVE_PATH:?ARCHIVE_PATH is required}"
 CHECKSUM_PATH="${CHECKSUM_PATH:?CHECKSUM_PATH is required}"
