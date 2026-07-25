@@ -12,6 +12,7 @@ import {
 } from "./evaluation.ts";
 import type {
   AggregateMetrics,
+  EvaluationCase,
   EvaluationCaseResult,
   EvaluationSuite,
   ProviderUsage,
@@ -41,6 +42,9 @@ export type EvaluationReport = {
     rerankModel: string;
     scoreFormula: string;
     selectedSuites: EvaluationSuite[];
+    resumedFromRunId?: string;
+    reusedCaseCount?: number;
+    rerunCaseCount?: number;
   };
   providerUsage: ProviderUsage & {
     estimatedCostCny: number | null;
@@ -52,6 +56,78 @@ export type EvaluationReport = {
   };
   cases: EvaluationCaseResult[];
 };
+
+const resumeConfigurationKeys = [
+  "catalogVersion",
+  "catalogGeneratedAt",
+  "indexVersion",
+  "indexGeneratedAt",
+  "analysisSchemaVersion",
+  "analysisPromptVersion",
+  "analysisModel",
+  "embeddingModel",
+  "embeddingDimension",
+  "rerankModel",
+  "scoreFormula",
+] as const;
+
+export function selectReusableEvaluationResults(
+  report: EvaluationReport,
+  expected: {
+    dataset: EvaluationReport["dataset"];
+    configuration: EvaluationReport["configuration"];
+    cases: EvaluationCase[];
+  },
+) {
+  if (report.schemaVersion !== 1) {
+    throw new Error(`续跑报告版本不兼容：${report.schemaVersion}`);
+  }
+  if (JSON.stringify(report.dataset) !== JSON.stringify(expected.dataset)) {
+    throw new Error("续跑报告的评测数据集与当前运行不一致");
+  }
+  for (const key of resumeConfigurationKeys) {
+    if (report.configuration[key] !== expected.configuration[key]) {
+      throw new Error(`续跑报告配置不一致：${key}`);
+    }
+  }
+  if (
+    JSON.stringify(report.configuration.selectedSuites) !==
+      JSON.stringify(expected.configuration.selectedSuites)
+  ) {
+    throw new Error("续跑报告的评测套件与当前运行不一致");
+  }
+
+  const previousById = new Map(
+    report.cases.map((result) => [result.id, result] as const),
+  );
+  if (
+    previousById.size !== report.cases.length ||
+    previousById.size !== expected.cases.length
+  ) {
+    throw new Error("续跑报告的用例集合与当前运行不一致");
+  }
+
+  const reusable = new Map<string, EvaluationCaseResult>();
+  for (const definition of expected.cases) {
+    const previous = previousById.get(definition.id);
+    if (
+      !previous ||
+      previous.suite !== definition.suite ||
+      previous.sourcePath !== definition.sourcePath ||
+      previous.querySha256 !== definition.querySha256
+    ) {
+      throw new Error(`续跑用例不一致：${definition.id}`);
+    }
+    if (
+      !previous.error &&
+      previous.successfulAttemptCount === definition.repeatCount &&
+      previous.attemptCount === definition.repeatCount
+    ) {
+      reusable.set(definition.id, previous);
+    }
+  }
+  return reusable;
+}
 
 function escapeHtml(value: unknown) {
   return String(value)
@@ -251,6 +327,9 @@ function htmlReport(report: EvaluationReport) {
     <p>分析：<code>${escapeHtml(report.configuration.analysisModel)}</code> · 向量：<code>${escapeHtml(report.configuration.embeddingModel)}</code> (${report.configuration.embeddingDimension} 维) · 精排：<code>${escapeHtml(report.configuration.rerankModel)}</code></p>
     <p>索引 v${report.configuration.indexVersion} · 分析结构 ${escapeHtml(report.configuration.analysisSchemaVersion)} · 提示词 ${escapeHtml(report.configuration.analysisPromptVersion)}</p>
     <p>${escapeHtml(report.configuration.scoreFormula)}</p>
+    ${report.configuration.resumedFromRunId
+      ? `<p>续跑自 <code>${escapeHtml(report.configuration.resumedFromRunId)}</code>：复用 ${report.configuration.reusedCaseCount} 个成功用例，补跑 ${report.configuration.rerunCaseCount} 个用例。</p>`
+      : ""}
     <p>调用：分析 ${report.providerUsage.analysisCalls}、向量 ${report.providerUsage.embeddingCalls}、精排 ${report.providerUsage.rerankCalls}（${report.providerUsage.rerankCandidates} 个候选）；估算费用 ${report.providerUsage.estimatedCostCny === null ? "未配置" : `¥${report.providerUsage.estimatedCostCny.toFixed(4)}`}</p>
     <p class="muted">${escapeHtml(report.providerUsage.costNote)}</p>
   </section>

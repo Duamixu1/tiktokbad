@@ -37,7 +37,7 @@ npm run build
 git diff --check
 ```
 
-`npm run ai:eval` 使用版本化金标准运行同帧、留出帧、鲁棒性、人工照片和无关图评测，在 `artifacts/ai-evaluation/<run-id>/` 原子生成 HTML、JSON、CSV 报告。它默认运行全部套件，也可用 `npm run ai:eval -- --suite=human` 只运行人工照片；两种方式都会调用真实 API 并可能产生较多费用。
+`npm run ai:eval` 使用版本化金标准运行同帧、留出帧、鲁棒性、人工照片和无关图评测，在 `artifacts/ai-evaluation/<run-id>/` 原子生成 HTML、JSON、CSV 报告。它默认运行全部套件，也可用 `npm run ai:eval -- --suite=human` 只运行人工照片；中途出现 Provider 错误时，用新的 `--run-id` 配合 `--resume-from=<旧 run-id>` 可复用旧报告中已成功的用例，只补跑失败部分。真实评测都会调用 API 并可能产生较多费用。
 
 `npm run ai:smoke` 是 CLI 端到端在线检查；它会使用网页压缩后的预设样片和少量馆藏作品执行一次完整推荐。`ai:index`、`ai:eval`、`ai:smoke` 和运行中的推荐接口都会消耗第三方 AI API 配额。
 

@@ -20,6 +20,7 @@ import type {
 import {
   finalizeEvaluationReport,
   prepareEvaluationOutput,
+  selectReusableEvaluationResults,
   totalProviderUsage,
 } from "../lib/ai/evaluation-report.ts";
 import type { EvaluationReport } from "../lib/ai/evaluation-report.ts";
@@ -65,6 +66,15 @@ function runId() {
     return requested;
   }
   return new Date().toISOString().replaceAll(":", "-").replaceAll(".", "-");
+}
+
+function resumeRunId() {
+  const requested = argument("--resume-from=");
+  if (!requested) return null;
+  if (!/^[a-zA-Z0-9_-]{1,80}$/u.test(requested)) {
+    throw new Error("--resume-from 只能包含字母、数字、下划线和连字符");
+  }
+  return requested;
 }
 
 async function ffmpeg(args: string[]) {
@@ -312,6 +322,18 @@ function usageDelta(after: ProviderUsage, before: ProviderUsage): ProviderUsage 
   };
 }
 
+function addUsage(left: ProviderUsage, right: ProviderUsage): ProviderUsage {
+  return {
+    analysisCalls: left.analysisCalls + right.analysisCalls,
+    embeddingCalls: left.embeddingCalls + right.embeddingCalls,
+    rerankCalls: left.rerankCalls + right.rerankCalls,
+    rerankCandidates: left.rerankCandidates + right.rerankCandidates,
+    analysisLatencyMs: left.analysisLatencyMs + right.analysisLatencyMs,
+    embeddingLatencyMs: left.embeddingLatencyMs + right.embeddingLatencyMs,
+    rerankLatencyMs: left.rerankLatencyMs + right.rerankLatencyMs,
+  };
+}
+
 function instrumentProviders(providers: AiProviders) {
   const usage = emptyProviderUsage();
   return {
@@ -437,6 +459,10 @@ async function currentGitCommit() {
 await loadLocalEnv();
 const suites = selectedSuites();
 const id = runId();
+const resumeId = resumeRunId();
+if (resumeId === id) {
+  throw new Error("--run-id 必须与 --resume-from 不同，评测报告禁止覆盖");
+}
 const finalDirectory = resolve("artifacts", "ai-evaluation", id);
 const stagingDirectory = await prepareEvaluationOutput(finalDirectory);
 const { cases, catalog, dataset } = await buildEvaluationCases(
@@ -446,24 +472,68 @@ const { cases, catalog, dataset } = await buildEvaluationCases(
 const config = getAiConfig();
 const index = await loadValidatedAiIndex(config, catalog);
 const instrumented = instrumentProviders(createAiProviders(config));
+const datasetBytes = await readFile(resolve(datasetPath));
+const configuration: EvaluationReport["configuration"] = {
+  gitCommit: await currentGitCommit(),
+  catalogVersion: catalog.version,
+  catalogGeneratedAt: catalog.generatedAt,
+  indexVersion: index.version,
+  indexGeneratedAt: index.generatedAt,
+  analysisSchemaVersion: index.analysisSchemaVersion,
+  analysisPromptVersion: index.analysisPromptVersion,
+  analysisModel: config.analysisModel,
+  embeddingModel: config.embeddingModel,
+  embeddingDimension: config.embeddingDimension,
+  rerankModel: config.rerankModel,
+  scoreFormula: "0.35 × visual + 0.50 × rerank + 0.15 × seven-category mood",
+  selectedSuites: suites,
+};
+const datasetIdentity: EvaluationReport["dataset"] = {
+  id: dataset.datasetId,
+  version: dataset.version,
+  sha256: sha256(datasetBytes),
+  unjudgedPolicy: dataset.unjudgedPolicy,
+};
+let resumeReport: EvaluationReport | null = null;
+let reusable = new Map<string, EvaluationCaseResult>();
+if (resumeId) {
+  resumeReport = JSON.parse(
+    await readFile(
+      resolve("artifacts", "ai-evaluation", resumeId, "summary.json"),
+      "utf8",
+    ),
+  ) as EvaluationReport;
+  reusable = selectReusableEvaluationResults(resumeReport, {
+    dataset: datasetIdentity,
+    configuration,
+    cases,
+  });
+  console.log(`续跑复用 ${reusable.size}/${cases.length} 个已成功用例`);
+}
 const results: EvaluationCaseResult[] = [];
 
 for (const [caseIndex, definition] of cases.entries()) {
-  const result = await runCase(
-    definition,
-    catalog,
-    index,
-    instrumented.providers,
-    instrumented.usage,
-  );
+  const previous = reusable.get(definition.id);
+  const result = previous
+    ? { ...previous, reportImagePath: definition.reportImagePath }
+    : await runCase(
+      definition,
+      catalog,
+      index,
+      instrumented.providers,
+      instrumented.usage,
+    );
   results.push(result);
   console.log(
-    `评测 ${caseIndex + 1}/${cases.length} · ${definition.id} · ${result.passed ? "通过" : "未通过"}`,
+    `评测 ${caseIndex + 1}/${cases.length} · ${definition.id} · ${
+      previous ? "复用" : result.passed ? "通过" : "未通过"
+    }`,
   );
 }
 
-const datasetBytes = await readFile(resolve(datasetPath));
-const usage = totalProviderUsage(results);
+const usage = resumeReport
+  ? addUsage(resumeReport.providerUsage, instrumented.usage)
+  : totalProviderUsage(results);
 const cost = configuredCost(usage);
 const bySuite = Object.fromEntries(
   suites.map((suite) => [
@@ -475,26 +545,12 @@ const report: EvaluationReport = {
   schemaVersion: 1,
   runId: id,
   generatedAt: new Date().toISOString(),
-  dataset: {
-    id: dataset.datasetId,
-    version: dataset.version,
-    sha256: sha256(datasetBytes),
-    unjudgedPolicy: dataset.unjudgedPolicy,
-  },
+  dataset: datasetIdentity,
   configuration: {
-    gitCommit: await currentGitCommit(),
-    catalogVersion: catalog.version,
-    catalogGeneratedAt: catalog.generatedAt,
-    indexVersion: index.version,
-    indexGeneratedAt: index.generatedAt,
-    analysisSchemaVersion: index.analysisSchemaVersion,
-    analysisPromptVersion: index.analysisPromptVersion,
-    analysisModel: config.analysisModel,
-    embeddingModel: config.embeddingModel,
-    embeddingDimension: config.embeddingDimension,
-    rerankModel: config.rerankModel,
-    scoreFormula: "0.35 × visual + 0.50 × rerank + 0.15 × seven-category mood",
-    selectedSuites: suites,
+    ...configuration,
+    resumedFromRunId: resumeReport?.runId,
+    reusedCaseCount: resumeReport ? reusable.size : undefined,
+    rerunCaseCount: resumeReport ? cases.length - reusable.size : undefined,
   },
   providerUsage: { ...usage, ...cost },
   summary: {

@@ -70,6 +70,14 @@ npm run ai:eval -- --suite=same_frame,robustness
 npm run ai:eval -- --suite=human --run-id=qwen-human-baseline
 ```
 
+若真实 Provider 在长评测中途失败，可从旧报告续跑：
+
+```bash
+npm run ai:eval -- --run-id=qwen-full-r2 --resume-from=qwen-full-r1
+```
+
+续跑会严格校验数据集、索引、模型配置、套件与用例哈希，仅复用所有尝试均成功的用例；算法验收未通过但请求完整的结果也会复用，避免选择性重跑美化指标。
+
 完整 67 个用例包含 70 次推荐执行；每次需要分析、向量和对 43 篇作品的分批精排，因此会产生较多真实调用。正式运行前先用 `--suite=human` 检查配置和成本，再运行完整基线。
 
 ## 阶段验收

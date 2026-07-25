@@ -21,6 +21,7 @@ import type {
 import {
   finalizeEvaluationReport,
   prepareEvaluationOutput,
+  selectReusableEvaluationResults,
 } from "../lib/ai/evaluation-report.ts";
 import type { EvaluationReport } from "../lib/ai/evaluation-report.ts";
 import type {
@@ -322,4 +323,99 @@ test("writes HTML, JSON and CSV atomically without overwriting an existing run",
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("resumes only complete provider results with an identical evaluation fingerprint", async () => {
+  const dataset = await loadEvaluationDataset();
+  const photo2 = dataset.humanQueries[1];
+  const definition: EvaluationCase = {
+    id: photo2.id,
+    suite: "human",
+    inputPath: photo2.sourcePath,
+    sourcePath: photo2.sourcePath,
+    querySha256: "abc",
+    description: photo2.description,
+    expectedAnalysis: photo2.expectedAnalysis,
+    relevance: photo2.relevance,
+    acceptance: photo2.acceptance,
+    repeatCount: 2,
+  };
+  const complete = scoreEvaluationCase(
+    definition,
+    [
+      observation(recommendation(["work-034"])),
+      observation(recommendation(["work-034"])),
+    ],
+  );
+  const failed = scoreEvaluationCase(definition, [
+    observation(recommendation(["work-034"])),
+    {
+      latencyMs: 50,
+      usage: emptyProviderUsage(),
+      error: "provider failed",
+    },
+  ]);
+  const summary = aggregateEvaluationResults([complete]);
+  const configuration: EvaluationReport["configuration"] = {
+    gitCommit: "old",
+    catalogVersion: 4,
+    catalogGeneratedAt: "catalog-time",
+    indexVersion: 3,
+    indexGeneratedAt: "index-time",
+    analysisSchemaVersion: "scene-analysis-v2",
+    analysisPromptVersion: "prompt-v2",
+    analysisModel: "analysis",
+    embeddingModel: "embedding",
+    embeddingDimension: 2,
+    rerankModel: "rerank",
+    scoreFormula: "formula",
+    selectedSuites: ["human"],
+  };
+  const report: EvaluationReport = {
+    schemaVersion: 1,
+    runId: "previous",
+    generatedAt: "2026-07-25T00:00:00.000Z",
+    dataset: {
+      id: dataset.datasetId,
+      version: dataset.version,
+      sha256: "dataset-hash",
+      unjudgedPolicy: dataset.unjudgedPolicy,
+    },
+    configuration,
+    providerUsage: {
+      ...complete.usage,
+      estimatedCostCny: null,
+      costNote: "未配置",
+    },
+    summary: { overall: summary, bySuite: { human: summary } },
+    cases: [complete],
+  };
+
+  assert.equal(
+    selectReusableEvaluationResults(report, {
+      dataset: report.dataset,
+      configuration: { ...configuration, gitCommit: "new" },
+      cases: [definition],
+    }).size,
+    1,
+  );
+  assert.equal(
+    selectReusableEvaluationResults(
+      { ...report, cases: [failed] },
+      {
+        dataset: report.dataset,
+        configuration,
+        cases: [definition],
+      },
+    ).size,
+    0,
+  );
+  assert.throws(
+    () => selectReusableEvaluationResults(report, {
+      dataset: report.dataset,
+      configuration: { ...configuration, indexGeneratedAt: "different" },
+      cases: [definition],
+    }),
+    /indexGeneratedAt/,
+  );
 });
