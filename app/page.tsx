@@ -83,7 +83,7 @@ const PALETTES = [
   "rose", "green", "coffee", "cloud", "film",
 ] as const;
 const PRESET_PHOTOS = [
-  { id: "photo-01", src: "/media/presets/photo-1.jpg", label: "雨天人像" },
+  { id: "photo-01", src: "/media/presets/photo-1.jpg", label: "阳光人像" },
   { id: "photo-02", src: "/media/presets/photo-2.jpg", label: "毕业人像" },
   { id: "photo-03", src: "/media/presets/photo-3.jpg", label: "园林人像" },
 ] as const;

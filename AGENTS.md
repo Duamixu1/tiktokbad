@@ -14,7 +14,7 @@
 - 比赛版本冻结为 DashScope：分析与精排使用 `qwen3-vl-flash`，向量使用 `qwen3-vl-embedding`；不再进行其他 Provider、付费 `qwen3-vl-rerank` 或视频直读选型。
 - 比赛版本冻结当前 `scene-analysis-v2`、提示词 v6、1024 维索引、35/50/15 公式和 60 分低置信度阈值；没有新增独立人工标注时不做消融或调权，阶段 5/6 延期到赛后。
 - 接口变化先同步 `docs/api-contract.md`。
-- 不删除 `video/`、`name/`、`media/`、`public/media/catalog/` 或 `public/media/presets/photo-1.jpg`～`photo-3.jpg`。
+- 不删除 `video/`、`name/`、`media/`、`public/media/catalog/`、`public/media/presets/photo-1.jpg`～`photo-3.jpg` 或 `data/ai-evaluation/queries/photo-1-v1.jpg`。
 - `media/catalog-source.json` 的 `analysis.samples` 是算法采样的权威配置；每篇 1～3 张且必须恰有一个 `primary`，不得恢复固定均匀抽帧。
 - 不删除“抖音原收藏”和“收藏到音乐馆”中的任意一个，两者是独立状态。
 - 保持 `360–430px` 手机宽度、全面屏安全区和桌面居中预览可用。

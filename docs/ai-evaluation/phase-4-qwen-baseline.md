@@ -22,7 +22,7 @@ artifacts/ai-evaluation/qwen-flash-rerank-human-20260726/
 - 3 个用例、6 次推荐全部成功；分析 6 次、向量 6 次、精排 6 次，每次精排覆盖当时的 47 张样本。旧方案同一套件需要 66 次专用精排调用。
 - 平均延迟 21.1 秒，请求错误率 0；未配置可靠单价，不估算费用。
 - 3 个用例仍然都没有满足全部硬验收，说明免费模型链路真实可用，但尚不能视为算法质量优化完成。
-- `public/media/presets/photo-1.jpg`：work-008 第 6、work-023 第 7、work-024 第 15、work-004 第 30；Top 7 覆盖 2/4。
+- `data/ai-evaluation/queries/photo-1-v1.jpg`：work-008 第 6、work-023 第 7、work-024 第 15、work-004 第 30；Top 7 覆盖 2/4。
 - `public/media/presets/photo-2.jpg`：work-036、038、035、037 分列 1～4，目标 work-034 从旧方案第 21 提升到第 5，但仍不是 Top 1。
 - `public/media/presets/photo-3.jpg`：work-041 第 1、work-042 第 7、work-043 第 9、work-040 第 16、work-039 第 38；Top 7 覆盖 2/5。
 - 三张图的事件/主情绪判断沿用查询分析模型，仍存在把雨天忧郁判断为温柔治愈、把毕业坚定判断为阳光青春、把园林平静判断为阳光青春的问题。
@@ -65,7 +65,7 @@ artifacts/ai-evaluation/qwen-flash-human-49-20260726/
 - 3 个用例、6 次推荐全部成功，请求错误率为 0，平均延迟 21.0 秒。
 - 0/3 达到全部硬验收；已标注 NDCG@5 为 0.860，Recall@5 为 0.500。
 - 重复 Top 1 一致率为 33.3%，重复 Top 5 Jaccard 为 0.778，说明免费精排存在明显输出波动。
-- `public/media/presets/photo-1.jpg`：work-023、008、024 分别为第 1、2、6，work-004 第 38；Top 7 覆盖 3/4。模型看到了女性、窗边和雨天，但主情绪仍为温柔治愈，次情绪为浪漫松弛。
+- `data/ai-evaluation/queries/photo-1-v1.jpg`：work-023、008、024 分别为第 1、2、6，work-004 第 38；Top 7 覆盖 3/4。模型看到了女性、窗边和雨天，但主情绪仍为温柔治愈，次情绪为浪漫松弛。
 - `public/media/presets/photo-2.jpg`：work-038、036、037、035 分列第 1～4，目标 work-034 第 14。模型正确识别毕业照，但主情绪仍为阳光青春而非酷燃热血。
 - `public/media/presets/photo-3.jpg`：work-041 第 1，但 work-040、042、043、039 分列第 9、12、13、38；Top 7 只覆盖 1/5。模型识别了青年男性和中式园林，主情绪仍偏为阳光青春。
 
@@ -128,7 +128,7 @@ DashScope 在真实返回中多次把单个 `lighting` 写成字符串，而不�
 artifacts/ai-evaluation/qwen-v3-human-baseline-20260725/
 ```
 
-### `public/media/presets/photo-1.jpg`
+### `data/ai-evaluation/queries/photo-1-v1.jpg`
 
 - 模型识别：女性、室内窗边、雨天。
 - 主情绪：温柔治愈；次情绪：浪漫松弛。

@@ -72,6 +72,8 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   for (const preset of ["photo-1.jpg", "photo-2.jpg", "photo-3.jpg"]) {
     assert.equal(page.split(`src: "/media/presets/${preset}"`).length - 1, 1);
   }
+  assert.match(page, /label: "阳光人像"/);
+  assert.doesNotMatch(page, /label: "雨天人像"/);
   assert.match(page, /AI 匹配中/);
   assert.doesNotMatch(page, /recommendation-scanner|AI 正在理解你的图片/);
   assert.match(page, /automaticRecommendationRequests/);

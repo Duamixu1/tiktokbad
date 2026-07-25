@@ -57,6 +57,7 @@ scripts/
   ai-smoke.ts                 真实托管 API 冒烟测试
   demo-check.ts               赛前检查服务端配置、索引和运行时媒体
 data/ai-evaluation/           人工金标准与评测集配置
+data/ai-evaluation/queries/   为复现历史报告保留的人工查询原图
 media/catalog-source.json     作品信息及权威分析样本配置
 media/contact-sheets/         人工选帧联系表，不提交
 artifacts/media-analysis/     可检查的媒体分析报告，不提交

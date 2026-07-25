@@ -9,7 +9,7 @@
   - 47 个权威样本同帧回查。
   - work-015、034、036 的 3 个未索引留出帧。
   - 3 张权威样本的 JPEG 重压缩、中心裁剪、缩放、亮度/对比度，共 12 个鲁棒性变体。
-  - `public/media/presets/photo-1.jpg`～`public/media/presets/photo-3.jpg` 三张人工照片，每张重复运行两次。
+  - `data/ai-evaluation/queries/photo-1-v1.jpg`、`public/media/presets/photo-2.jpg` 和 `photo-3.jpg` 三张人工照片，每张重复运行两次。
   - 纯灰图和测试图案两个无关图片。
 - 每次运行在 `artifacts/ai-evaluation/<run-id>/` 生成：
   - `report.html`：查询图、语义、七类情绪、验收结论和全部候选排名。
@@ -26,7 +26,7 @@
 
 | 查询 | 语义与情绪 | 人工相关度 | 硬验收 |
 |---|---|---|---|
-| `public/media/presets/photo-1.jpg` | 雨天窗边人像；怀旧伤感 + 清冷高级 | 4、23 为 3 级；8、24 为 2 级 | 四条全部进入 Top 7 |
+| `data/ai-evaluation/queries/photo-1-v1.jpg` | 雨天窗边人像；怀旧伤感 + 清冷高级 | 4、23 为 3 级；8、24 为 2 级 | 四条全部进入 Top 7 |
 | `public/media/presets/photo-2.jpg` | 单人毕业照；酷燃热血 + 阳光青春 | 34 为 3 级；35、37 为 2 级；36、38 为 1 级 | 34 必须 Top 1 |
 | `public/media/presets/photo-3.jpg` | 江南园林旅行人像；温柔治愈 + 浪漫松弛 | 40、41 为 3 级；39、42、43 为 2 级 | 40 或 41 Top 1；五条全部进入 Top 7 |
 

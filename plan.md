@@ -135,7 +135,7 @@ docs/ai-evaluation/
 
 状态：完成。
 
-- 冻结 `public/media/presets/photo-1.jpg`～`photo-3.jpg` 人工金标准。
+- 冻结 `data/ai-evaluation/queries/photo-1-v1.jpg`、`public/media/presets/photo-2.jpg` 和 `photo-3.jpg` 人工金标准。
 - 建立同帧、留出帧、鲁棒性、人工照片和无关图片套件。
 - 支持真实评测报告、错误继续、原子输出及相同配置安全续跑。
 - 提交：`ee315cd`。
@@ -213,7 +213,7 @@ docs/ai-evaluation/
 
 当前 49 样本人工基准已完成 6/6 次请求且错误率为 0，但 0/3 满足全部硬验收：
 
-- `public/media/presets/photo-1.jpg`：目标组 Top 7 覆盖 3/4，但 work-004 第 38；仍把雨天忧郁判断为温柔治愈。
+- `data/ai-evaluation/queries/photo-1-v1.jpg`：目标组 Top 7 覆盖 3/4，但 work-004 第 38；仍把雨天忧郁判断为温柔治愈。
 - `public/media/presets/photo-2.jpg`：Top 1 为 work-038，目标 work-034 第 14；仍过度依赖毕业题材。
 - `public/media/presets/photo-3.jpg`：work-041 Top 1，但 39～43 在 Top 7 只覆盖 1/5；园林同风格召回不足。
 - 已标注 NDCG@5 为 0.860、Recall@5 为 0.500；重复 Top 1 一致率只有 33.3%，说明免费精排输出仍有明显波动。
@@ -290,7 +290,7 @@ artifacts/ai-evaluation/qwen-flash-generalization-49-20260726-final/
 - 不做新的消融、调权、提示词微调或大规模真实 API 评测。
 - 冻结 DashScope Provider、三个能力配置、`scene-analysis-v2`、提示词 v6、1024 维索引、35/50/15 公式和 60 分低置信度阈值。
 - 现有评测作为回归保护；后续产品修改不得让代表性同帧、留出帧、鲁棒性和无关图片结果退化。
-- 不围绕 `public/media/presets/photo-1.jpg`～`photo-3.jpg` 硬编码作品编号或静态排名。
+- 不围绕人工金标准查询文件硬编码作品编号或静态排名。
 - 已知的情绪和排序偏差保留在阶段 4 报告中，赛后有新增标注时再优化。
 - 冻结决策随阶段 7 一并提交于 `fd0c0ea`。
 
@@ -305,7 +305,7 @@ artifacts/ai-evaluation/qwen-flash-generalization-49-20260726-final/
 - 冻结最终评分公式和提示词版本。
 - 比赛现场确定为本机生产模式；已验证索引和 `.env.local` 安全复制到演示机，不进入 Git。
 - 新增 `npm run demo:check`，一次检查服务端配置、冻结模型、43 篇作品、49 个索引样本和 182 个运行时媒体文件。
-- 3 张人工基准照片移动到 `public/media/presets/photo-1.jpg`～`photo-3.jpg`，同时作为产品相册样片和评测金标准输入。
+- 产品相册使用 `public/media/presets/photo-1.jpg`～`photo-3.jpg`；第一张产品样片后续更新时，旧雨天图转存为 `data/ai-evaluation/queries/photo-1-v1.jpg`，继续保持阶段 3/4 人工基准可复现。
 - 360、390、430px 下主页面、相册弹层和底部操作均无横向溢出或截断。
 - 390px 生产模式已完成一次真实“选图 → 推荐 → 选择音乐 → 发布成功”闭环；接口未返回配置或索引错误。
 - API 契约无字段变化；架构、部署、隐私和最终验收摘要已同步。

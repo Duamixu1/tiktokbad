@@ -12,7 +12,7 @@
   "humanQueries": [
     {
       "id": "human-photo-001",
-      "sourcePath": "public/media/presets/photo-1.jpg",
+      "sourcePath": "data/ai-evaluation/queries/photo-1-v1.jpg",
       "description": "雨天窗边单人照，安静、忧郁、略带清冷感",
       "expectedAnalysis": {
         "requiredConcepts": ["人像"],
