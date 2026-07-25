@@ -37,10 +37,10 @@ Actions variables：
 
 | 名称 | 示例 | 说明 |
 |---|---|---|
-| `DEPLOY_HOST` | `47.90.240.227` | 服务器 IP 或主机名 |
+| `DEPLOY_HOST` | `101.35.223.4` | 服务器 IP 或主机名 |
 | `DEPLOY_USER` | `root` | 部署用户 |
 | `DEPLOY_PORT` | `22` | SSH 端口，可省略 |
-| `DEPLOY_DOMAIN` | `douyin.sxlx.tech` | 公网验收域名 |
+| `DEPLOY_DOMAIN` | `douyin.talentnetwork.com.cn` | 公网验收域名 |
 | `DEPLOY_AI_SMOKE` | `0` | `1` 会在切换前运行真实 AI 冒烟测试并消耗 API 配额 |
 
 SSH 用户必须能执行 Docker，并可写入以下目录：
@@ -68,7 +68,7 @@ docker stop douyin-music-helper
 docker rename douyin-music-helper douyin-music-helper-failed
 docker rename <rollback-container> douyin-music-helper
 docker start douyin-music-helper
-curl --fail https://douyin.sxlx.tech/
+curl --fail https://douyin.talentnetwork.com.cn/
 ```
 
 确认回滚成功前不要删除失败容器、旧索引或旧镜像。
