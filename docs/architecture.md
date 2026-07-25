@@ -36,7 +36,7 @@ rerankImages(query, candidates)        // candidate scores
 1. `media/catalog-source.json` 为每篇作品声明 `contentType` 和 1～3 个权威样本；每篇必须且只能有一个 `primary`。
 2. 有原图的样本直接读取项目内原图；视频样本按人工指定的 `timestampSeconds` 抽取。单图只用 1 张，多图或风格视频使用 2～3 张。
 3. `npm run media:contact-sheet -- --work=12` 生成带时间点的缩略图联系表，辅助人工选帧。未标注的新作品会警告并保守回退到视频 20%、50%、80%。
-4. `npm run media:prepare` 同时生成网页视频、主样本封面、分析样本和 AAC 原声音轨；标注变化时只重建受影响作品的分析资产。
+4. `npm run media:prepare` 先遮蔽下载素材两角的抖音水印并检测真实内容区，再生成网页视频、主样本封面、分析样本和 AAC 原声音轨；标注变化时只重建受影响作品的分析资产。
 5. `npm run ai:index` 对每个分析样本调用图片向量 API并归一化；作品向量为其 1～3 个样本向量的归一化均值。
 6. `primary` 样本由视觉分析 API生成主体、场景与五个 `[0,1]` 氛围维度。
 7. v2 索引记录模型、维度、目录版本、全局及作品采样配置哈希、图片哈希、样本向量、作品向量和场景标签。

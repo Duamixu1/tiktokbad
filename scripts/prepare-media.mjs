@@ -27,8 +27,8 @@ const workArgument = process.argv.find((argument) => argument.startsWith("--work
 const selectedWorkNumber = workArgument
   ? Number.parseInt(workArgument.slice("--work=".length), 10)
   : null;
-const pipelineVersion = 2;
-const catalogVersion = 3;
+const pipelineVersion = 3;
+const catalogVersion = 4;
 const allowedContentTypes = new Set(["single_image", "multi_image", "video_style"]);
 const allowedRoles = new Set(["primary", "supporting"]);
 const allowedImageExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
@@ -110,6 +110,72 @@ function probe(filePath) {
   return JSON.parse(raw);
 }
 
+function detectContentCrop(input, videoStream, duration) {
+  const fullFrame = {
+    width: videoStream.width,
+    height: videoStream.height,
+    x: 0,
+    y: 0,
+  };
+  const result = spawnSync(
+    "ffmpeg",
+    [
+      "-hide_banner",
+      "-ss", (duration * 0.15).toFixed(3),
+      "-t", Math.min(8, duration * 0.7).toFixed(3),
+      "-i", input,
+      "-vf",
+      [
+        "fps=1",
+        "drawbox=x=0:y=0:w=iw*0.34:h=ih*0.28:color=black:t=fill",
+        "drawbox=x=iw*0.66:y=ih*0.72:w=iw*0.34:h=ih*0.28:color=black:t=fill",
+        "cropdetect=limit=20:round=2:reset=0",
+      ].join(","),
+      "-f", "null",
+      "-",
+    ],
+    {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  if (result.status !== 0) {
+    fail(`无法检测 ${path.relative(root, input)} 的真实内容区\n${result.stderr.trim()}`);
+  }
+  const detections = [...result.stderr.matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/gu)]
+    .map((match) => ({
+      width: Number(match[1]),
+      height: Number(match[2]),
+      x: Number(match[3]),
+      y: Number(match[4]),
+    }));
+  if (!detections.length) {
+    warn(`${path.basename(input)} 未检测到稳定内容区，保留完整画幅`);
+    return fullFrame;
+  }
+
+  const counts = new Map();
+  for (const crop of detections) {
+    const key = `${crop.width}:${crop.height}:${crop.x}:${crop.y}`;
+    counts.set(key, { crop, count: (counts.get(key)?.count ?? 0) + 1 });
+  }
+  const detected = [...counts.values()].sort(
+    (left, right) =>
+      right.count - left.count ||
+      right.crop.width * right.crop.height - left.crop.width * left.crop.height,
+  )[0].crop;
+  const widthRatio = detected.width / videoStream.width;
+  const heightRatio = detected.height / videoStream.height;
+  if (widthRatio >= 0.96 && heightRatio >= 0.96) return fullFrame;
+  return detected;
+}
+
+function videoFilter(contentCrop) {
+  const crop = `crop=${contentCrop.width}:${contentCrop.height}:${contentCrop.x}:${contentCrop.y}`;
+  return `${crop},scale='min(720,iw)':-2`;
+}
+
 async function validateNumberedFiles(works) {
   const videoNames = (await readdir(sourceVideoDir)).filter((name) => /^\d+\.mp4$/u.test(name));
   const screenshotNames = (await readdir(sourceScreenshotDir)).filter((name) => /^\d+\.jpg$/u.test(name));
@@ -162,7 +228,7 @@ function safeSourceImagePath(number, configuredPath) {
   };
 }
 
-async function resolveAnalysis(source, duration) {
+async function resolveAnalysis(source, duration, contentCrop) {
   let configured = source.analysis;
   let fallback = false;
   if (!configured) {
@@ -252,6 +318,7 @@ async function resolveAnalysis(source, duration) {
     samplingConfigHash: configHash({
       contentType: configured.contentType,
       samples: hashableSamples,
+      contentCrop,
     }),
   };
 }
@@ -260,7 +327,7 @@ function sampleFilename(index) {
   return `sample-${String(index + 1).padStart(2, "0")}.jpg`;
 }
 
-function extractSample(input, sample, destination, label) {
+function extractSample(input, sample, destination, label, contentCrop) {
   const inputArgs = sample.source === "video"
     ? ["-ss", sample.timestampSeconds.toFixed(3), "-i", input]
     : ["-i", sample.absolutePath];
@@ -270,7 +337,9 @@ function extractSample(input, sample, destination, label) {
       "-y",
       ...inputArgs,
       "-frames:v", "1",
-      "-vf", "scale='min(720,iw)':-2",
+      "-vf", sample.source === "video" && contentCrop
+        ? videoFilter(contentCrop)
+        : "scale='min(720,iw)':-2",
       "-q:v", "3",
       destination,
     ],
@@ -290,7 +359,8 @@ async function processWork(source, sourceHash, previousState, totalWorks) {
   if (!videoStream) fail(`${number}.mp4 不包含视频轨道`);
   if (!audioStream) fail(`${number}.mp4 不包含音频轨道`);
   const duration = seconds(inputProbe.format?.duration);
-  const analysis = await resolveAnalysis(source, duration);
+  const contentCrop = detectContentCrop(input, videoStream, duration);
+  const analysis = await resolveAnalysis(source, duration, contentCrop);
   const videoFiles = [
     path.join(workDir, "video.mp4"),
     path.join(workDir, "audio.m4a"),
@@ -301,7 +371,9 @@ async function processWork(source, sourceHash, previousState, totalWorks) {
   ];
   const previousSourceHash = previousState?.sourceHash || previousState?.hash;
   const videoUnchanged =
+    previousState?.pipelineVersion === pipelineVersion &&
     previousSourceHash === sourceHash &&
+    JSON.stringify(previousState?.contentCrop) === JSON.stringify(contentCrop) &&
     (await Promise.all(videoFiles.map(exists))).every(Boolean);
   const analysisUnchanged =
     previousState?.pipelineVersion === pipelineVersion &&
@@ -320,7 +392,7 @@ async function processWork(source, sourceHash, previousState, totalWorks) {
       [
         "-y", "-i", input,
         "-map", "0:v:0", "-map", "0:a:0",
-        "-vf", "scale='min(720,iw)':-2",
+        "-vf", videoFilter(contentCrop),
         "-c:v", "libx264", "-preset", "medium", "-crf", "23",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k",
@@ -353,6 +425,7 @@ async function processWork(source, sourceHash, previousState, totalWorks) {
         sample,
         path.join(analysisDir, sampleFilename(index)),
         `${number} 号作品第 ${index + 1} 个分析样本生成失败`,
+        contentCrop,
       );
     }
     const primaryIndex = analysis.samples.findIndex((sample) => sample.role === "primary");
@@ -384,6 +457,7 @@ async function processWork(source, sourceHash, previousState, totalWorks) {
       pipelineVersion,
       sourceHash,
       analysisHash: analysis.samplingConfigHash,
+      contentCrop,
     },
     work: {
       workId,
@@ -396,6 +470,7 @@ async function processWork(source, sourceHash, previousState, totalWorks) {
         width: outputVideo.width,
         height: outputVideo.height,
         durationSeconds: outputDuration,
+        sourceCrop: contentCrop,
       },
       cover: {
         assetPath: assetPath(number, "poster.jpg"),
@@ -429,7 +504,10 @@ function escapeHtml(value) {
 
 async function generateContactSheet(work) {
   const input = path.join(sourceVideoDir, `${work.number}.mp4`);
-  const duration = seconds(probe(input).format?.duration);
+  const inputProbe = probe(input);
+  const duration = seconds(inputProbe.format?.duration);
+  const videoStream = inputProbe.streams.find((stream) => stream.codec_type === "video");
+  const contentCrop = detectContentCrop(input, videoStream, duration);
   const workId = formatWorkId(work.number);
   const sheetDir = path.join(contactSheetRoot, workId);
   await rm(sheetDir, { recursive: true, force: true });
@@ -444,6 +522,7 @@ async function generateContactSheet(work) {
       { source: "video", timestampSeconds: timestamp },
       path.join(sheetDir, filename),
       `${work.number} 号作品联系表第 ${index + 1} 张缩略图生成失败`,
+      contentCrop,
     );
   }
   const figures = timestamps.map((timestamp, index) => {

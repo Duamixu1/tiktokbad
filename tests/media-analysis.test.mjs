@@ -23,13 +23,15 @@ test("uses one explicit primary analysis sample for every current work", async (
 
 test("generated catalog uses authoritative samples and sampling hashes", async () => {
   const catalog = await json("../public/media/catalog/catalog.json");
-  assert.equal(catalog.version, 3);
+  assert.equal(catalog.version, 4);
   assert.match(catalog.samplingConfigHash, /^[a-f0-9]{64}$/);
   assert.equal(catalog.works.length, 33);
 
   const sampleIds = new Set();
   for (const work of catalog.works) {
     assert.match(work.analysis.samplingConfigHash, /^[a-f0-9]{64}$/);
+    assert.ok(work.video.sourceCrop.width > 0);
+    assert.ok(work.video.sourceCrop.height > 0);
     assert.ok(work.analysis.samples.length >= 1);
     assert.ok(work.analysis.samples.length <= 3);
     assert.equal(
@@ -57,6 +59,9 @@ test("media tooling exposes fallback sampling and contact sheets", async () => {
   assert.match(script, /duration \* 0\.8/);
   assert.match(script, /回退到 20%、50%、80% 三帧/);
   assert.match(script, /samplingConfigHash/);
+  assert.match(script, /cropdetect=limit=20/);
+  assert.match(script, /drawbox=x=0:y=0/);
+  assert.match(script, /sourceCrop:\s*contentCrop/);
   assert.match(script, /--contact-sheets/);
   assert.equal(
     packageJson.scripts["media:contact-sheet"],

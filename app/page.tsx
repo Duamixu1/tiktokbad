@@ -45,6 +45,7 @@ type MusicItem = {
 };
 
 type DemoState = {
+  likeWorkIds: string[];
   favoriteWorkIds: string[];
   libraryWorkIds: string[];
   selectedMusicId: string | null;
@@ -253,6 +254,7 @@ const platformMusicItems: MusicItem[] = [
 ];
 
 const initialState: DemoState = {
+  likeWorkIds: [],
   favoriteWorkIds: [],
   libraryWorkIds: [],
   selectedMusicId: null,
@@ -261,6 +263,35 @@ const initialState: DemoState = {
 
 function Icon({ children }: { children: React.ReactNode }) {
   return <span className="ui-icon" aria-hidden="true">{children}</span>;
+}
+
+function FeedActionIcon({
+  name,
+}: {
+  name: "like" | "comment" | "favorite" | "music" | "share";
+}) {
+  if (name === "like" || name === "comment" || name === "favorite" || name === "share") {
+    return (
+      <span
+        className={`ui-icon feed-action-icon feed-action-icon-image feed-action-icon-${name}`}
+        aria-hidden="true"
+      />
+    );
+  }
+
+  return (
+    <span className="ui-icon feed-action-icon" aria-hidden="true">
+      <svg viewBox="0 0 40 40" width="38" height="38">
+        {name === "music" && (
+          <>
+            <path d="M15 8v20.5M15 10l16-3v18.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3.2" />
+            <ellipse cx="10.5" cy="29.5" rx="5.5" ry="4.2" fill="currentColor" />
+            <ellipse cx="26.5" cy="26.5" rx="5.5" ry="4.2" fill="currentColor" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
 }
 
 function Vinyl({
@@ -331,7 +362,7 @@ function BottomNav({
         onClick={() => onNavigate("profile")}
       >
         <Icon>◉</Icon>
-        <span>我</span>
+        <span>我的</span>
       </button>
     </nav>
   );
@@ -340,6 +371,7 @@ function BottomNav({
 function FeedScreen({
   works,
   state,
+  onLike,
   onFavorite,
   onCollect,
   onNavigate,
@@ -347,6 +379,7 @@ function FeedScreen({
 }: {
   works: DemoWork[];
   state: DemoState;
+  onLike: (workId: string) => void;
   onFavorite: (workId: string) => void;
   onCollect: (workId: string) => void;
   onNavigate: (screen: Screen) => void;
@@ -355,7 +388,6 @@ function FeedScreen({
   const feedRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
   const [activeIndex, setActiveIndex] = useState(0);
-  const [muted, setMuted] = useState(true);
 
   useEffect(() => {
     const root = feedRef.current;
@@ -383,25 +415,15 @@ function FeedScreen({
         video.muted = true;
         return;
       }
-      video.muted = muted;
+      video.muted = false;
       void video.play().catch(() => undefined);
     });
-  }, [activeIndex, muted, works]);
-
-  const toggleSound = () => {
-    const nextMuted = !muted;
-    setMuted(nextMuted);
-    const activeVideo = videoRefs.current.get(works[activeIndex]?.id);
-    if (activeVideo) {
-      activeVideo.muted = nextMuted;
-      void activeVideo.play().catch(() => undefined);
-    }
-  };
+  }, [activeIndex, works]);
 
   return (
     <section className="screen feed-screen">
       <header className="feed-header">
-        <span className="demo-pill">音乐小助手 · Demo</span>
+        <span className="title-logo" role="img" aria-label="音爆 IN BOOM" />
         <nav aria-label="内容频道">
           <span>关注</span>
           <strong>推荐</strong>
@@ -412,18 +434,15 @@ function FeedScreen({
         </button>
       </header>
 
-      <button type="button" className="sound-chip" onClick={toggleSound}>
-        {muted ? "🔇 点击开声音" : "🔊 正在播放"}
-      </button>
-
       <div className="feed-scroll" ref={feedRef}>
         {works.map((work, index) => {
+          const isLiked = (state.likeWorkIds ?? []).includes(work.id);
           const isFavorited = state.favoriteWorkIds.includes(work.id);
           const isCollected = state.libraryWorkIds.includes(work.id);
           const shouldMountVideo = Math.abs(index - activeIndex) <= 1;
           return (
             <article className="feed-item" data-index={index} key={work.id}>
-              <div className="feed-media" onClick={toggleSound}>
+              <div className="feed-media">
                 {shouldMountVideo ? (
                   <video
                     ref={(video) => {
@@ -434,7 +453,6 @@ function FeedScreen({
                     src={work.video}
                     poster={work.poster}
                     autoPlay={index === activeIndex}
-                    muted
                     loop
                     playsInline
                     preload={index === activeIndex ? "auto" : "metadata"}
@@ -450,12 +468,17 @@ function FeedScreen({
                   <span className="avatar">{work.author.replace("@", "").slice(0, 1)}</span>
                   <small>＋</small>
                 </button>
-                <button type="button" onClick={() => showToast("已点赞")}>
-                  <Icon>♥</Icon>
+                <button
+                  type="button"
+                  className={isLiked ? "liked" : ""}
+                  onClick={() => onLike(work.id)}
+                  aria-label={isLiked ? "取消点赞" : "点赞"}
+                >
+                  <FeedActionIcon name="like" />
                   <span>{`${2 + (index % 8)}.${index % 10}万`}</span>
                 </button>
                 <button type="button" onClick={() => showToast("评论功能为演示占位")}>
-                  <Icon>●</Icon>
+                  <FeedActionIcon name="comment" />
                   <span>{286 + index * 17}</span>
                 </button>
                 <button
@@ -464,7 +487,7 @@ function FeedScreen({
                   onClick={() => onFavorite(work.id)}
                   aria-label={isFavorited ? "取消收藏作品" : "收藏作品"}
                 >
-                  <Icon>{isFavorited ? "★" : "☆"}</Icon>
+                  <FeedActionIcon name="favorite" />
                   <span>{isFavorited ? "已收藏" : "收藏"}</span>
                 </button>
                 <button
@@ -473,11 +496,11 @@ function FeedScreen({
                   onClick={() => onCollect(work.id)}
                   aria-label={isCollected ? "取消收藏到音乐馆" : "收藏到音乐馆"}
                 >
-                  <Icon>{isCollected ? "♬" : "♫"}</Icon>
+                  <FeedActionIcon name="music" />
                   <span>{isCollected ? "已入馆" : "音乐馆"}</span>
                 </button>
                 <button type="button" onClick={() => showToast("已生成分享链接")}>
-                  <Icon>↗</Icon>
+                  <FeedActionIcon name="share" />
                   <span>分享</span>
                 </button>
               </aside>
@@ -499,44 +522,88 @@ function FeedScreen({
   );
 }
 
+const profileShortcutItems = [
+  { key: "orders", label: "我的订单" },
+  { key: "history", label: "观看历史" },
+  { key: "wallet", label: "我的钱包" },
+  { key: "frequent", label: "常访问的人" },
+  { key: "all-functions", label: "全部功能" },
+] as const;
+
 function ProfileScreen({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
   return (
     <section className="screen light-screen profile-screen">
-      <div className="profile-hero">
-        <div className="demo-pill dark-pill">音乐小助手 · Demo</div>
-        <div className="profile-top-actions">⌕　☰</div>
-        <div className="profile-identity">
-          <div className="profile-avatar">光</div>
-          <div>
-            <h1>光影收集簿</h1>
-            <p>抖音号：music_demo_2026</p>
+      <div className="profile-scroll">
+        <div className="profile-hero">
+          <div className="profile-top-row">
+            <button type="button" className="profile-top-pill">
+              <span aria-hidden="true">♙＋</span>添加好友
+            </button>
+            <div className="profile-top-actions">
+              <button type="button" className="profile-top-pill">
+                <span aria-hidden="true">♙</span>新访客 1
+              </button>
+              <button type="button" className="profile-circle-action" aria-label="搜索">⌕</button>
+              <button type="button" className="profile-circle-action" aria-label="菜单">☰</button>
+            </div>
+          </div>
+          <div className="profile-identity">
+            <div className="profile-avatar" role="img" aria-label="Stray 的头像">
+              <span aria-hidden="true">＋</span>
+            </div>
+            <div className="profile-identity-copy">
+              <h1>Stray.<small aria-hidden="true">▼</small></h1>
+              <p>抖音号：dybjc3g604a0 <span aria-hidden="true">⌘</span></p>
+              <button type="button">创建 AI 形象 <span aria-hidden="true">›</span></button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="profile-card">
-        <div className="profile-stats">
-          <span><strong>509</strong><small>获赞</small></span>
-          <span><strong>24</strong><small>互关</small></span>
-          <span><strong>231</strong><small>关注</small></span>
-          <span><strong>33</strong><small>粉丝</small></span>
-          <button type="button">编辑主页</button>
-        </div>
-        <p className="profile-bio">把喜欢的画面与音乐都收藏起来 ♪</p>
-        <div className="profile-shortcuts">
-          <button type="button"><Icon>▱</Icon><span>我的订单</span></button>
-          <button type="button"><Icon>◷</Icon><span>观看历史</span></button>
-          <button type="button"><Icon>▣</Icon><span>我的钱包</span></button>
-          <button type="button" onClick={() => onNavigate("functions")}>
-            <Icon>⌘</Icon><span>全部功能</span>
-          </button>
-        </div>
-        <div className="profile-tabs">
-          <span>作品</span><span>日常</span><strong>收藏</strong><span>喜欢</span>
-        </div>
-        <div className="profile-placeholder">
-          <div className="mini-poster" />
-          <div><strong>我的收藏夹</strong><p>用音乐记录每一次心动</p></div>
+        <div className="profile-card">
+          <div className="profile-stats">
+            <span><strong>0</strong><small>获赞</small></span>
+            <span><strong>2</strong><small>互关</small></span>
+            <span><strong>31</strong><small>关注</small></span>
+            <span><strong>2</strong><small>粉丝</small></span>
+            <button type="button">编辑主页</button>
+          </div>
+          <p className="profile-bio">点击添加介绍，让大家认识你… <span aria-hidden="true">⌕</span></p>
+          <div className="profile-tags">
+            <span>女 · 23 岁</span>
+            <span>＋ 添加所在地等标签</span>
+          </div>
+          <div className="profile-shortcuts">
+            {profileShortcutItems.map((item) => (
+              <button
+                type="button"
+                key={item.key}
+                onClick={item.key === "all-functions" ? () => onNavigate("functions") : undefined}
+              >
+                <span
+                  className={`profile-shortcut-icon profile-shortcut-icon-${item.key}`}
+                  aria-hidden="true"
+                />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+          <nav className="profile-tabs" aria-label="个人作品分类">
+            <strong>作品</strong><span>日常</span><span>评价</span><span>收藏</span><span>喜欢</span>
+          </nav>
+          <div className="private-work-card">
+            <div className="private-work-cover"><span aria-hidden="true">▣</span></div>
+            <strong>私密作品</strong>
+            <span>1　›</span>
+          </div>
+          <div className="profile-discovery">
+            <div className="profile-discovery-mark"><span>凤歌别睡了</span><span>家被偷了！</span></div>
+            <i aria-hidden="true" />
+            <strong>抖音平台热门视频</strong>
+            <small>32.4万人参与</small>
+            <button type="button" onClick={() => onNavigate("create")}>
+              <span aria-hidden="true">◉</span> 去发布
+            </button>
+          </div>
         </div>
       </div>
 
@@ -546,31 +613,46 @@ function ProfileScreen({ onNavigate }: { onNavigate: (screen: Screen) => void })
 }
 
 const functionItems = [
-  ["▱", "我的订单"],
-  ["◷", "观看历史"],
-  ["▣", "我的钱包"],
-  ["♙", "常访问的人"],
-  ["♢", "我的会员"],
-  ["✳", "我的小程序"],
-  ["◌", "我的互动"],
-  ["☵", "我的群聊"],
+  { key: "orders", label: "我的订单" },
+  { key: "history", label: "观看历史" },
+  { key: "wallet", label: "我的钱包" },
+  { key: "frequent", label: "常访问的人" },
+  { key: "member", label: "我的会员" },
+  { key: "mini-program", label: "我的小程序" },
+  { key: "interaction", label: "我的互动" },
+  { key: "group-chat", label: "我的群聊" },
 ] as const;
 
 function FunctionsScreen({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
   return (
-    <section className="screen light-screen">
-      <BackHeader title="我的功能" onBack={() => onNavigate("profile")} />
+    <section className="screen light-screen functions-screen">
+      <header className="functions-header">
+        <button type="button" className="icon-button" onClick={() => onNavigate("profile")} aria-label="返回">
+          <Icon>‹</Icon>
+        </button>
+        <nav aria-label="功能分类">
+          <strong>我的功能</strong>
+          <span>服务插件</span>
+        </nav>
+        <span />
+      </header>
       <div className="functions-content">
         <div className="section-label"><span>主页展示</span><small>管理</small></div>
         <div className="function-grid">
-          {functionItems.slice(0, 4).map(([icon, label]) => (
-            <button type="button" key={label}><Icon>{icon}</Icon><span>{label}</span></button>
+          {functionItems.slice(0, 4).map((item) => (
+            <button type="button" key={item.key}>
+              <span className={`profile-shortcut-icon profile-shortcut-icon-${item.key}`} aria-hidden="true" />
+              <span>{item.label}</span>
+            </button>
           ))}
         </div>
         <div className="section-label"><span>更多功能</span></div>
         <div className="function-grid">
-          {functionItems.slice(4).map(([icon, label]) => (
-            <button type="button" key={label}><Icon>{icon}</Icon><span>{label}</span></button>
+          {functionItems.slice(4).map((item) => (
+            <button type="button" key={item.key}>
+              <span className={`profile-shortcut-icon profile-shortcut-icon-${item.key}`} aria-hidden="true" />
+              <span>{item.label}</span>
+            </button>
           ))}
           <button type="button" className="library-function" onClick={() => onNavigate("library")}>
             <Icon>♫</Icon><span>音乐馆</span><em>NEW</em>
@@ -848,7 +930,7 @@ function CameraScreen({
       {selectedPhoto && isScanning && (
         <div className="photo-scanner" role="status">
           <span className="scan-line" />
-          <div><strong>AI 查询中</strong></div>
+          <div><strong>AI 匹配中</strong></div>
         </div>
       )}
 
@@ -1001,27 +1083,50 @@ function MusicPicker({
   const hasRecommendationResults = mode === "results" && Boolean(recommendations?.items.length);
   const isScanningForRecommendations = mode === "loading" && Boolean(selectedPhoto);
 
-  const preview = (id: string) => {
+  const playPreview = useCallback((id: string, previewUrl?: string) => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (previewId === id && isPlaying) {
-      audio.pause();
+    previewIdRef.current = id;
+    setPreviewId(id);
+    if (!previewUrl) {
       setIsPlaying(false);
+      return;
+    }
+    if (audio.getAttribute("src") !== previewUrl) {
+      audio.src = previewUrl;
+      audio.currentTime = 0;
+    }
+    void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+  }, []);
+
+  const preview = (id: string, toggle = true) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (previewIdRef.current === id && isPlaying) {
+      if (toggle) {
+        audio.pause();
+        setIsPlaying(false);
+      }
       return;
     }
     const item = selectableMusic.find((music) => music.id === id);
-    if (!item?.previewUrl) {
-      previewIdRef.current = id;
-      setPreviewId(id);
-      setIsPlaying(false);
-      return;
-    }
-    previewIdRef.current = id;
-    setPreviewId(id);
-    audio.src = item.previewUrl;
-    audio.currentTime = 0;
-    void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    playPreview(id, item?.previewUrl);
   };
+
+  const showRecommendations = useCallback((response: RecommendationResponse) => {
+    const firstMusic = response.items[0]?.music;
+    const firstMusicId = firstMusic?.id ?? null;
+    setRecommendations(response);
+    setFocusedResultId(firstMusicId);
+    setMode("results");
+    if (firstMusicId) {
+      playPreview(firstMusicId, firstMusic.previewUrl);
+    } else {
+      previewIdRef.current = null;
+      setPreviewId(null);
+      setIsPlaying(false);
+    }
+  }, [playPreview]);
 
   const runAi = async () => {
     if (!selectedPhoto) {
@@ -1031,11 +1136,7 @@ function MusicPicker({
     }
     if (libraryItems.length === 0) {
       const response = emptyLibraryRecommendation();
-      setRecommendations(response);
-      previewIdRef.current = null;
-      setPreviewId(null);
-      setFocusedResultId(null);
-      setMode("results");
+      showRecommendations(response);
       onRecommendationSettled();
       return;
     }
@@ -1054,12 +1155,7 @@ function MusicPicker({
         libraryWorkIds,
         controller.signal,
       );
-      const firstMusicId = response.items[0]?.music.id ?? null;
-      setRecommendations(response);
-      previewIdRef.current = firstMusicId;
-      setPreviewId(firstMusicId);
-      setFocusedResultId(firstMusicId);
-      setMode("results");
+      showRecommendations(response);
       onRecommendationSettled();
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -1089,12 +1185,7 @@ function MusicPicker({
     void request
       .then((response) => {
         if (!active) return;
-        const firstMusicId = response.items[0]?.music.id ?? null;
-        setRecommendations(response);
-        previewIdRef.current = firstMusicId;
-        setPreviewId(firstMusicId);
-        setFocusedResultId(firstMusicId);
-        setMode("results");
+        showRecommendations(response);
         onRecommendationSettled();
       })
       .catch((error) => {
@@ -1107,7 +1198,7 @@ function MusicPicker({
     return () => {
       active = false;
     };
-  }, [autoRecommendKey, libraryWorkIds, onRecommendationSettled, selectedPhoto]);
+  }, [autoRecommendKey, libraryWorkIds, onRecommendationSettled, selectedPhoto, showRecommendations]);
 
   const handleResultScroll = () => {
     const carousel = resultCarouselRef.current;
@@ -1129,11 +1220,7 @@ function MusicPicker({
     if (scrollSelectionTimer.current) window.clearTimeout(scrollSelectionTimer.current);
     scrollSelectionTimer.current = window.setTimeout(() => {
       scrollSelectionTimer.current = null;
-      if (previewIdRef.current === musicId) return;
-      audioRef.current?.pause();
-      setIsPlaying(false);
-      previewIdRef.current = musicId;
-      setPreviewId(musicId);
+      preview(musicId, false);
     }, 120);
   };
 
@@ -1249,7 +1336,14 @@ function MusicPicker({
               <p className="result-confidence">暂无强相关匹配，以下为相对接近结果</p>
             )}
             {recommendations?.items.length ? (
-              <div className="result-carousel" ref={resultCarouselRef} onScroll={handleResultScroll}>
+              <div
+                className="result-carousel"
+                ref={resultCarouselRef}
+                onPointerDown={() => {
+                  if (previewIdRef.current) preview(previewIdRef.current, false);
+                }}
+                onScroll={handleResultScroll}
+              >
               {recommendations.items.map((result) => {
                 const item = recommendationMusic(result);
                 return (
@@ -1375,7 +1469,7 @@ function SuccessScreen({
       <button type="button" className="success-home-button" onClick={() => onNavigate("feed")}>
         回到首页
       </button>
-      <small className="success-note">抖音音乐小助手 · Demo 闭环完成</small>
+      <small className="success-note">音爆 · IN BOOM · Demo 闭环完成</small>
     </section>
   );
 }
@@ -1542,6 +1636,20 @@ export default function Home() {
     showToast(isCollected ? "已从音乐馆移除" : "已收藏到音乐馆 ♪");
   };
 
+  const toggleLike = (workId: string) => {
+    const isLiked = (state.likeWorkIds ?? []).includes(workId);
+    setState((current) => {
+      const currentLikeWorkIds = current.likeWorkIds ?? [];
+      return {
+        ...current,
+        likeWorkIds: isLiked
+          ? currentLikeWorkIds.filter((id) => id !== workId)
+          : [...currentLikeWorkIds, workId],
+      };
+    });
+    showToast(isLiked ? "已取消点赞" : "已点赞");
+  };
+
   const toggleFavorite = (workId: string) => {
     const isFavorited = state.favoriteWorkIds.includes(workId);
     setState((current) => ({
@@ -1602,6 +1710,7 @@ export default function Home() {
           <FeedScreen
             works={works}
             state={state}
+            onLike={toggleLike}
             onFavorite={toggleFavorite}
             onCollect={toggleCollection}
             onNavigate={navigate}

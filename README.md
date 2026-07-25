@@ -1,4 +1,4 @@
-# 抖音音乐小助手 H5 Demo
+# 音爆 IN BOOM H5 Demo
 
 手机竖屏优先的产品演示，支持“浏览作品 → 收藏到音乐馆 → 网页拍照 → 视觉语义推荐 → 选择音乐 → 发布成功”的闭环。
 
@@ -13,7 +13,7 @@ npm install
 cp .env.example .env.local
 ```
 
-仓库已包含网页播放所需的优化媒体。只有拿到共享的原始 `video/`、`name/`、`photo/` 素材并需要重新转码或选帧时，才运行 `npm run media:prepare`。
+仓库已包含网页播放所需的优化媒体。媒体管线会遮蔽下载视频左上角与右下角的抖音水印区域，检测真实画面边界后再裁剪转码，避免水印让主体缩成小块。只有拿到共享的原始 `video/`、`name/`、`photo/` 素材并需要重新转码或选帧时，才运行 `npm run media:prepare`。
 
 在 `.env.local` 中填写 `DASHSCOPE_API_KEY`，然后生成本地向量索引：
 

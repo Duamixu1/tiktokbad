@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "samplingConfigHash": "3db7125e3c4bc134e0005632222b1486fde6c4da7eb6b837cac00dde4a5b73bc",
+  "version": 4,
+  "samplingConfigHash": "db76b91dd07415f37788eaf92a56284073c087ba526cca44aa51174201fdebce",
   "works": [
     {
       "workId": "work-001",
@@ -12,7 +12,13 @@
         "url": "/media/catalog/work-001/video.mp4",
         "width": 720,
         "height": 406,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 684,
+          "x": 1312,
+          "y": 738
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-001/poster.jpg",
@@ -20,7 +26,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "738e1ed150ba3ecb8779864353b81b9e04b94b584cc52753ecdad565b0ccb435",
         "fallback": false,
         "samples": [
           {
@@ -52,7 +58,13 @@
         "url": "/media/catalog/work-002/video.mp4",
         "width": 720,
         "height": 966,
-        "durationSeconds": 26
+        "durationSeconds": 26,
+        "sourceCrop": {
+          "width": 1628,
+          "height": 2186,
+          "x": 266,
+          "y": 354
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-002/poster.jpg",
@@ -60,7 +72,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "a030ae230182fe0809737affb810d3e2d89f0ff159d4297e9e4f49d75e7b9343",
+        "samplingConfigHash": "a88ec1264f1fd31620ac5709a8b035f431c6691097c621bad368dbc36a2d9af9",
         "fallback": false,
         "samples": [
           {
@@ -92,7 +104,13 @@
         "url": "/media/catalog/work-003/video.mp4",
         "width": 720,
         "height": 960,
-        "durationSeconds": 26
+        "durationSeconds": 26,
+        "sourceCrop": {
+          "width": 1620,
+          "height": 2160,
+          "x": 270,
+          "y": 360
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-003/poster.jpg",
@@ -100,7 +118,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "a030ae230182fe0809737affb810d3e2d89f0ff159d4297e9e4f49d75e7b9343",
+        "samplingConfigHash": "1da7b4a33795354ed3a6ceb2d792809ad2e700e31223d263858253c67c420702",
         "fallback": false,
         "samples": [
           {
@@ -131,8 +149,14 @@
         "assetPath": "public/media/catalog/work-004/video.mp4",
         "url": "/media/catalog/work-004/video.mp4",
         "width": 720,
-        "height": 720,
-        "durationSeconds": 30
+        "height": 722,
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 1216,
+          "x": 472,
+          "y": 472
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-004/poster.jpg",
@@ -140,7 +164,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "123c70a52e145f379fbdbf4a8e9107e51c19f00d1e04ede52ada874bf32eff6a",
         "fallback": false,
         "samples": [
           {
@@ -172,7 +196,13 @@
         "url": "/media/catalog/work-005/video.mp4",
         "width": 720,
         "height": 480,
-        "durationSeconds": 17
+        "durationSeconds": 17,
+        "sourceCrop": {
+          "width": 900,
+          "height": 600,
+          "x": 750,
+          "y": 500
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-005/poster.jpg",
@@ -180,7 +210,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "97f8f710fccd31dd6ccfbfdc896981756a0346ae2b1ce9c18b2d4ab0d228bbf8",
+        "samplingConfigHash": "c08843d3faac14eae58a421d3e2c2ea43865d62cb5b06d2a398f6df685d8e48b",
         "fallback": false,
         "samples": [
           {
@@ -212,7 +242,13 @@
         "url": "/media/catalog/work-006/video.mp4",
         "width": 720,
         "height": 962,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1436,
+          "height": 1920,
+          "x": 0,
+          "y": 0
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-006/poster.jpg",
@@ -220,7 +256,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "d3af492d3df3c5354a151cce9d6e08787e4420684091c0084490111bc28a6a7d",
         "fallback": false,
         "samples": [
           {
@@ -252,7 +288,13 @@
         "url": "/media/catalog/work-007/video.mp4",
         "width": 720,
         "height": 960,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1620,
+          "height": 2160,
+          "x": 270,
+          "y": 360
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-007/poster.jpg",
@@ -260,7 +302,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "d616723e268a3a8743b1028850316a92fe44a86319dcb7142d5a7b0182c715da",
         "fallback": false,
         "samples": [
           {
@@ -292,7 +334,13 @@
         "url": "/media/catalog/work-008/video.mp4",
         "width": 720,
         "height": 480,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 808,
+          "x": 1012,
+          "y": 676
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-008/poster.jpg",
@@ -300,7 +348,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "135cc09348070d90ff3335d5fcc32ea8509cd7c08f9549f80ad437a21758a305",
         "fallback": false,
         "samples": [
           {
@@ -332,7 +380,13 @@
         "url": "/media/catalog/work-009/video.mp4",
         "width": 720,
         "height": 540,
-        "durationSeconds": 28
+        "durationSeconds": 28,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 912,
+          "x": 832,
+          "y": 624
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-009/poster.jpg",
@@ -340,7 +394,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "c1edf29754944520fa40e5fdd5cbfb26ec988817e944f86f9203fa7a6230d84d",
+        "samplingConfigHash": "b7cbf64bd38ad52758e06d296d998848dcf5d2015da8242d1e5d4aa1ba296fc2",
         "fallback": false,
         "samples": [
           {
@@ -371,8 +425,14 @@
         "assetPath": "public/media/catalog/work-010/video.mp4",
         "url": "/media/catalog/work-010/video.mp4",
         "width": 720,
-        "height": 540,
-        "durationSeconds": 27
+        "height": 612,
+        "durationSeconds": 27,
+        "sourceCrop": {
+          "width": 1072,
+          "height": 912,
+          "x": 900,
+          "y": 624
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-010/poster.jpg",
@@ -380,7 +440,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "9b55d843d63a459d4343b676f2a7c6dea744d66489f41a55ca9e6d5107839a8e",
+        "samplingConfigHash": "fbf7affe22dc0a749789a17191d86d0e526c7385aef5edb04032d2bd2a4a00c0",
         "fallback": false,
         "samples": [
           {
@@ -412,7 +472,13 @@
         "url": "/media/catalog/work-011/video.mp4",
         "width": 720,
         "height": 960,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1620,
+          "height": 2160,
+          "x": 270,
+          "y": 360
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-011/poster.jpg",
@@ -420,7 +486,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "d616723e268a3a8743b1028850316a92fe44a86319dcb7142d5a7b0182c715da",
         "fallback": false,
         "samples": [
           {
@@ -452,7 +518,13 @@
         "url": "/media/catalog/work-012/video.mp4",
         "width": 720,
         "height": 480,
-        "durationSeconds": 21
+        "durationSeconds": 21,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 808,
+          "x": 1012,
+          "y": 676
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-012/poster.jpg",
@@ -460,7 +532,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "2a6354b8ba94b2791af9ca93c4fc04e7945e229553c567c52c01aa30a62dcccd",
+        "samplingConfigHash": "f9349861f6bf878660e9f9d47e4c30c23dc681780c3c4de265ddb17be75c55c7",
         "fallback": false,
         "samples": [
           {
@@ -491,8 +563,14 @@
         "assetPath": "public/media/catalog/work-013/video.mp4",
         "url": "/media/catalog/work-013/video.mp4",
         "width": 720,
-        "height": 540,
-        "durationSeconds": 28
+        "height": 566,
+        "durationSeconds": 28,
+        "sourceCrop": {
+          "width": 1160,
+          "height": 912,
+          "x": 848,
+          "y": 624
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-013/poster.jpg",
@@ -500,7 +578,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "c1edf29754944520fa40e5fdd5cbfb26ec988817e944f86f9203fa7a6230d84d",
+        "samplingConfigHash": "d662761eb1159ed230f5bdb4d74d36d5ace3239b39d68b7e70a08daeb36124ec",
         "fallback": false,
         "samples": [
           {
@@ -532,7 +610,13 @@
         "url": "/media/catalog/work-014/video.mp4",
         "width": 720,
         "height": 540,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 912,
+          "x": 832,
+          "y": 624
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-014/poster.jpg",
@@ -540,7 +624,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "74314c68b93ca3ed7fcaa85175b2d6da5fca69b8435fb8951ba5d1e7e1b30458",
         "fallback": false,
         "samples": [
           {
@@ -571,8 +655,14 @@
         "assetPath": "public/media/catalog/work-015/video.mp4",
         "url": "/media/catalog/work-015/video.mp4",
         "width": 720,
-        "height": 1280,
-        "durationSeconds": 6
+        "height": 1020,
+        "durationSeconds": 6,
+        "sourceCrop": {
+          "width": 720,
+          "height": 1020,
+          "x": 0,
+          "y": 160
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-015/poster.jpg",
@@ -580,7 +670,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "d801db75784840d5a42697b47953167f4d7365b9b2650a2bb88e65194149705f",
+        "samplingConfigHash": "35ad8d4bf0dffc4b9bcd8d8684458cdc30ba803ab832f9cad3df6e33f5ac25fa",
         "fallback": false,
         "samples": [
           {
@@ -611,8 +701,14 @@
         "assetPath": "public/media/catalog/work-016/video.mp4",
         "url": "/media/catalog/work-016/video.mp4",
         "width": 720,
-        "height": 976,
-        "durationSeconds": 15
+        "height": 974,
+        "durationSeconds": 15,
+        "sourceCrop": {
+          "width": 1646,
+          "height": 2228,
+          "x": 256,
+          "y": 350
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-016/poster.jpg",
@@ -620,7 +716,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "9d075fe05b5eb270a1f7e9d25fc7c034ee84ab83e6b8d039210b4ffe7698bee1",
+        "samplingConfigHash": "99f63f4c500c4daa5b39d0bdb54e8b5c6b791dff738f52d7c418f2cd6a8a5f5c",
         "fallback": false,
         "samples": [
           {
@@ -651,8 +747,14 @@
         "assetPath": "public/media/catalog/work-017/video.mp4",
         "url": "/media/catalog/work-017/video.mp4",
         "width": 720,
-        "height": 1416,
-        "durationSeconds": 23
+        "height": 1170,
+        "durationSeconds": 23,
+        "sourceCrop": {
+          "width": 976,
+          "height": 1586,
+          "x": 52,
+          "y": 206
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-017/poster.jpg",
@@ -660,7 +762,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "4e07feda8c02f75ef35f6f9b3e47e0eca76d9a8a89fa8bc2fa78ba4d2ed06446",
+        "samplingConfigHash": "49588b831c1f1564bbc4ad8eec532ea358e8318f17bcbfbb5e0198099a8fba73",
         "fallback": false,
         "samples": [
           {
@@ -692,7 +794,13 @@
         "url": "/media/catalog/work-018/video.mp4",
         "width": 720,
         "height": 960,
-        "durationSeconds": 25
+        "durationSeconds": 25,
+        "sourceCrop": {
+          "width": 1440,
+          "height": 1920,
+          "x": 0,
+          "y": 0
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-018/poster.jpg",
@@ -700,7 +808,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "6d21402d14cb8514b0154d5c9417412846bdc6eeb146fa304e8b4dafb7f205cb",
+        "samplingConfigHash": "66b84f72b285ea773598c15079ff77ec0483c73bfdc5d95a4099231a2945a6ec",
         "fallback": false,
         "samples": [
           {
@@ -732,7 +840,13 @@
         "url": "/media/catalog/work-019/video.mp4",
         "width": 720,
         "height": 562,
-        "durationSeconds": 27
+        "durationSeconds": 27,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 948,
+          "x": 776,
+          "y": 606
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-019/poster.jpg",
@@ -740,7 +854,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "9b55d843d63a459d4343b676f2a7c6dea744d66489f41a55ca9e6d5107839a8e",
+        "samplingConfigHash": "2be2397384f1bd1ee1bc4944e5eedcc83cd3fa292b12c8a8c91ae289fa1ceb13",
         "fallback": false,
         "samples": [
           {
@@ -771,8 +885,14 @@
         "assetPath": "public/media/catalog/work-020/video.mp4",
         "url": "/media/catalog/work-020/video.mp4",
         "width": 720,
-        "height": 542,
-        "durationSeconds": 28
+        "height": 544,
+        "durationSeconds": 28,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 916,
+          "x": 826,
+          "y": 622
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-020/poster.jpg",
@@ -780,7 +900,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "c1edf29754944520fa40e5fdd5cbfb26ec988817e944f86f9203fa7a6230d84d",
+        "samplingConfigHash": "78769db2093f324687dd622f15d9fe8ed1c4e36296153af61c626c2762e722fc",
         "fallback": false,
         "samples": [
           {
@@ -811,8 +931,14 @@
         "assetPath": "public/media/catalog/work-021/video.mp4",
         "url": "/media/catalog/work-021/video.mp4",
         "width": 720,
-        "height": 1080,
-        "durationSeconds": 14
+        "height": 1082,
+        "durationSeconds": 14,
+        "sourceCrop": {
+          "width": 1820,
+          "height": 2734,
+          "x": 170,
+          "y": 252
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-021/poster.jpg",
@@ -820,7 +946,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "52470b42c97fa223804a78ab3dda082e7c0c0f80b1442f95af53109517705fbb",
+        "samplingConfigHash": "1cb6647a22582482d59afac6ef442c95250b58c42fbecd3ed26ccc3680c05df8",
         "fallback": false,
         "samples": [
           {
@@ -852,7 +978,13 @@
         "url": "/media/catalog/work-022/video.mp4",
         "width": 720,
         "height": 540,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 912,
+          "height": 684,
+          "x": 624,
+          "y": 468
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-022/poster.jpg",
@@ -860,7 +992,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "5be1162c0673a26e6fdfeb30a5b7e8b0c3c72c1a5d30b3672ed7b51f4d65a16b",
         "fallback": false,
         "samples": [
           {
@@ -892,7 +1024,13 @@
         "url": "/media/catalog/work-023/video.mp4",
         "width": 720,
         "height": 1280,
-        "durationSeconds": 28
+        "durationSeconds": 28,
+        "sourceCrop": {
+          "width": 2160,
+          "height": 3840,
+          "x": 0,
+          "y": 0
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-023/poster.jpg",
@@ -900,7 +1038,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "c1edf29754944520fa40e5fdd5cbfb26ec988817e944f86f9203fa7a6230d84d",
+        "samplingConfigHash": "631676c8bbbce56bd68a5f3b999987fecdd99b2c7ad488c752a94baf71178439",
         "fallback": false,
         "samples": [
           {
@@ -932,7 +1070,13 @@
         "url": "/media/catalog/work-024/video.mp4",
         "width": 720,
         "height": 960,
-        "durationSeconds": 23
+        "durationSeconds": 23,
+        "sourceCrop": {
+          "width": 1620,
+          "height": 2160,
+          "x": 270,
+          "y": 360
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-024/poster.jpg",
@@ -940,7 +1084,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "4e07feda8c02f75ef35f6f9b3e47e0eca76d9a8a89fa8bc2fa78ba4d2ed06446",
+        "samplingConfigHash": "dd89759a9a3b7e3a039fe0e2ba029921ba35f466074c79ecdaf8958ba07d819a",
         "fallback": false,
         "samples": [
           {
@@ -972,7 +1116,13 @@
         "url": "/media/catalog/work-025/video.mp4",
         "width": 720,
         "height": 960,
-        "durationSeconds": 16
+        "durationSeconds": 16,
+        "sourceCrop": {
+          "width": 1620,
+          "height": 2160,
+          "x": 270,
+          "y": 360
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-025/poster.jpg",
@@ -980,7 +1130,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "6ee3d61b008f397b9a55c4073137790fbc641feb28ba04385913a8d226a014b6",
+        "samplingConfigHash": "1eeffe0a4d85a437aab8ed41c97b521a62cd44f4c2e6193bb2ef61682612d5ff",
         "fallback": false,
         "samples": [
           {
@@ -1012,7 +1162,13 @@
         "url": "/media/catalog/work-026/video.mp4",
         "width": 720,
         "height": 540,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 912,
+          "x": 832,
+          "y": 624
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-026/poster.jpg",
@@ -1020,7 +1176,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "74314c68b93ca3ed7fcaa85175b2d6da5fca69b8435fb8951ba5d1e7e1b30458",
         "fallback": false,
         "samples": [
           {
@@ -1052,7 +1208,13 @@
         "url": "/media/catalog/work-027/video.mp4",
         "width": 720,
         "height": 1386,
-        "durationSeconds": 8
+        "durationSeconds": 8,
+        "sourceCrop": {
+          "width": 1436,
+          "height": 2764,
+          "x": 0,
+          "y": 0
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-027/poster.jpg",
@@ -1060,7 +1222,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "dd8ee65e2525f410e7b7cb8dd1327d64f38ad4a026b086c6360f54c36f865462",
+        "samplingConfigHash": "71fbebd9653c7e0c8a8094ba36d21b9f47c6b53c3be60b2acbe477e63d10fcf7",
         "fallback": false,
         "samples": [
           {
@@ -1092,7 +1254,13 @@
         "url": "/media/catalog/work-028/video.mp4",
         "width": 720,
         "height": 958,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1440,
+          "height": 1916,
+          "x": 0,
+          "y": 0
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-028/poster.jpg",
@@ -1100,7 +1268,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "b5047c3ae7d31e7aafd78f467f8835c8f884fcb6ecaa1ce082e5c0dda2132201",
+        "samplingConfigHash": "c31f771818f0a9d7c1346cd9b3e3a6297fd5040b2b4e107bba304bd369ad8a44",
         "fallback": false,
         "samples": [
           {
@@ -1131,8 +1299,14 @@
         "assetPath": "public/media/catalog/work-029/video.mp4",
         "url": "/media/catalog/work-029/video.mp4",
         "width": 720,
-        "height": 962,
-        "durationSeconds": 13
+        "height": 964,
+        "durationSeconds": 13,
+        "sourceCrop": {
+          "width": 954,
+          "height": 1276,
+          "x": 160,
+          "y": 212
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-029/poster.jpg",
@@ -1140,7 +1314,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "09d563a118c50e9b5077daa387aecc3f68f7be55c875f5fe9a5c52ff4273f6cc",
+        "samplingConfigHash": "5f745b65943ac6cc107584dce40e9f878bedeb0379d5ef8c59268861519363d7",
         "fallback": false,
         "samples": [
           {
@@ -1172,7 +1346,13 @@
         "url": "/media/catalog/work-030/video.mp4",
         "width": 720,
         "height": 1280,
-        "durationSeconds": 19
+        "durationSeconds": 19,
+        "sourceCrop": {
+          "width": 2160,
+          "height": 3840,
+          "x": 0,
+          "y": 0
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-030/poster.jpg",
@@ -1180,7 +1360,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "b346fcede9e138e7e057da6f394f0d6f0fdc515a735deeedd4791d4e1602bfd7",
+        "samplingConfigHash": "7f58fb88fb623ee262b7f0f367e9b11dd4f17ed5fdad599d28c393e0419b68e5",
         "fallback": false,
         "samples": [
           {
@@ -1211,8 +1391,14 @@
         "assetPath": "public/media/catalog/work-031/video.mp4",
         "url": "/media/catalog/work-031/video.mp4",
         "width": 720,
-        "height": 570,
-        "durationSeconds": 25
+        "height": 572,
+        "durationSeconds": 25,
+        "sourceCrop": {
+          "width": 1214,
+          "height": 964,
+          "x": 756,
+          "y": 598
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-031/poster.jpg",
@@ -1220,7 +1406,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "7e03640228dba00a173e7dd0da116b187f88aa1e054189ca59adb6cfde2d11f0",
+        "samplingConfigHash": "638fda3d7f48832a519e8c5b3e53faccbea060407e7b6ad9a22d7dd2e1fab9cb",
         "fallback": false,
         "samples": [
           {
@@ -1252,7 +1438,13 @@
         "url": "/media/catalog/work-032/video.mp4",
         "width": 720,
         "height": 1114,
-        "durationSeconds": 30
+        "durationSeconds": 30,
+        "sourceCrop": {
+          "width": 1876,
+          "height": 2904,
+          "x": 142,
+          "y": 218
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-032/poster.jpg",
@@ -1260,7 +1452,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "0d533d703335e923d29794737c1d500170560c76ce75e79c7a26af9987dd49ad",
+        "samplingConfigHash": "2537dfa9aa88abd61bc7d8edaf48e5d52ccfee740ea1d80cd412ac7951c3543b",
         "fallback": false,
         "samples": [
           {
@@ -1291,8 +1483,14 @@
         "assetPath": "public/media/catalog/work-033/video.mp4",
         "url": "/media/catalog/work-033/video.mp4",
         "width": 720,
-        "height": 1280,
-        "durationSeconds": 12
+        "height": 1160,
+        "durationSeconds": 12,
+        "sourceCrop": {
+          "width": 720,
+          "height": 1160,
+          "x": 0,
+          "y": 90
+        }
       },
       "cover": {
         "assetPath": "public/media/catalog/work-033/poster.jpg",
@@ -1300,7 +1498,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "c7a83d5ab16c15c5f40be77d2b47b9bedba03ffb1524b53d7cda5f4cdb927b17",
+        "samplingConfigHash": "d93eadc8506b273917903145cd92e32469337abda948a05d102c92a690f6511e",
         "fallback": false,
         "samples": [
           {
@@ -1323,5 +1521,5 @@
       }
     }
   ],
-  "generatedAt": "2026-07-25T04:59:00.315Z"
+  "generatedAt": "2026-07-25T08:20:13.261Z"
 }
