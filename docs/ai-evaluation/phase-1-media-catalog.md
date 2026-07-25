@@ -5,7 +5,7 @@
 ## 交付结果
 
 - `media/catalog-source.json` 已从 33 条扩展到 43 条。
-- `public/media/catalog/catalog.json` 已生成 43 篇作品、46 张权威分析样本。
+- `public/media/catalog/catalog.json` 已生成 43 篇作品、47 张权威分析样本。
 - 所有作品均显式配置 1～3 张样本，且恰有一个 `primary`，未使用回退抽帧。
 - 媒体脚本不再写死作品总数，改为校验作品编号必须从 1 连续递增，并要求作者与文案非空。
 - 43 篇作品的 12 帧联系表已生成，检查入口为 `media/contact-sheets/index.html`。
@@ -33,16 +33,25 @@
 - 36 是从日常服装过渡到学士服的连续风格视频，supporting 保留转场前状态，primary 使用稳定的学士服画面。
 - 35、37～43 的 12 帧内容没有实质变化，因此每篇只保留一张中段稳定帧，避免重复样本放大同一作品权重。
 
+## 多图修正
+
+复查报告时确认 `work-015` 实际是双图作品，已从 `single_image` 修正为 `multi_image`：
+
+- 2.289s：人物与海面完整画面，`primary`
+- 4.274s：礁石海浪完整画面，`supporting`
+
+匹配器同步改为把上传整图分别与作品的每张完整样本计算视觉和精排分，再采用最终分最高的单一样本。无关 supporting 样本不会通过均值稀释已有强匹配；返回的 `matchedSampleId`、视觉分和精排分也不会来自不同样本。
+
 ## 验收记录
 
 | 检查 | 结果 |
 |---|---|
-| `npm run media:check` | 通过：43 条作品、46 张权威分析图 |
-| `npm test` | 通过：11/11 |
+| `npm run media:check` | 通过：43 条作品、47 张权威分析图 |
+| `npm test` | 通过：13/13 |
 | `npm run lint` | 通过：0 error、6 个既有 `<img>` warning |
 | `npm run build` | 通过 |
 | `git diff --check` | 通过 |
-| HTML 报告资源检查 | 43 篇、46 张样本、516 张候选帧；606 个本地引用全部存在 |
+| HTML 报告资源检查 | 43 篇、47 张样本、516 张候选帧；607 个本地引用全部存在 |
 
 本机阶段 0 的 AI 索引仍只有 33 条。`npm run ai:index:check` 已按预期拒绝该旧索引并提示“媒体目录或权威采样配置已变化”。阶段 1 没有调用真实 AI API；43 条 Qwen 索引会在阶段 4 的基线评测中重建。
 

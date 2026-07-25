@@ -51,7 +51,7 @@ test("generated catalog uses authoritative samples and sampling hashes", async (
     }
     assert.equal("frames" in work, false);
   }
-  assert.equal(sampleIds.size, 46);
+  assert.equal(sampleIds.size, 47);
 });
 
 test("media tooling exposes fallback sampling and contact sheets", async () => {

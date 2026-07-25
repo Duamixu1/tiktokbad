@@ -198,6 +198,79 @@ test("returns every requested work in stable score order", async () => {
   assert.match(result.items[0].reason, /主体相近/);
 });
 
+test("does not dilute a matching full image with unrelated supporting samples", async () => {
+  const dilutedIndex: AiIndex = {
+    ...index,
+    samples: index.samples.map((sample) =>
+      sample.sampleId === "sample-1b"
+        ? { ...sample, vector: [0, 1] }
+        : sample
+    ),
+    works: index.works.map((work) =>
+      work.workId === "work-001"
+        ? { ...work, vector: [0, 1] }
+        : work
+    ),
+  };
+  const providers = mockProviders();
+  providers.rerank.rerankImages = async (_image, candidates) =>
+    candidates.map((candidate) => ({
+      id: candidate.id,
+      score: candidate.id === "sample-1a" ? 0.9 : 0.1,
+    }));
+
+  const result = await matchRecommendations({
+    query,
+    libraryWorkIds: ["work-001"],
+    catalog,
+    index: dilutedIndex,
+    providers,
+    loadAsset: async () => query,
+  });
+
+  assert.equal(result.items[0].matchedSampleId, "sample-1a");
+  assert.deepEqual(result.items[0].breakdown, {
+    visual: 100,
+    rerank: 90,
+    atmosphere: 100,
+  });
+  assert.equal(result.items[0].matchScore, 95);
+});
+
+test("returns every score component from one best full-image sample", async () => {
+  const rerankPreferredIndex: AiIndex = {
+    ...index,
+    samples: index.samples.map((sample) =>
+      sample.sampleId === "sample-1b"
+        ? { ...sample, vector: [0.8, 0.6] }
+        : sample
+    ),
+  };
+  const providers = mockProviders();
+  providers.rerank.rerankImages = async (_image, candidates) =>
+    candidates.map((candidate) => ({
+      id: candidate.id,
+      score: candidate.id === "sample-1b" ? 0.9 : 0.1,
+    }));
+
+  const result = await matchRecommendations({
+    query,
+    libraryWorkIds: ["work-001"],
+    catalog,
+    index: rerankPreferredIndex,
+    providers,
+    loadAsset: async () => query,
+  });
+
+  assert.equal(result.items[0].matchedSampleId, "sample-1b");
+  assert.deepEqual(result.items[0].breakdown, {
+    visual: 90,
+    rerank: 90,
+    atmosphere: 100,
+  });
+  assert.equal(result.items[0].matchScore, 92);
+});
+
 test("rejects unknown library works before provider calls", async () => {
   await assert.rejects(
     matchRecommendations({

@@ -71,7 +71,8 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 响应保证：
 
 - `returnedCount === totalLibraryWorks`，返回当前有效收藏范围内的全部作品。
-- 每个作品只占一个结果；`matchedSampleId` 是最相近的权威分析样本。
+- 每个作品只占一个结果；服务端把上传整图分别与该作品的每张完整权威样本比较，`matchedSampleId` 是综合视觉与精排分最高的单一样本。
+- `breakdown.visual` 和 `breakdown.rerank` 均来自 `matchedSampleId`，不得分别取不同样本的最高值，也不得因无关 supporting 样本参与平均而降低。
 - 按未取整综合分降序排列；综合分完全相同时按 `workId` 升序，`matchScore` 是其取整展示值。
 - `breakdown` 三项和 `matchScore` 均为 `0–100` 整数。
 - 综合分为 `35% 视觉 + 50% 精排 + 15% 氛围`；它是产品分，不是统计概率。

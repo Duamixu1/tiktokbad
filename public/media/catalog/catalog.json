@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "samplingConfigHash": "4e568e09ce1f2ff02e3f7ab2fbe747d8fcf848849bc3e990848660ae6e4e7c44",
+  "samplingConfigHash": "2e3e7bdb8c5bc3a4dccdeb600f2616397d6f3dba4da0b3af9f8e06ef36c5422e",
   "works": [
     {
       "workId": "work-001",
@@ -669,17 +669,25 @@
         "url": "/media/catalog/work-015/poster.jpg"
       },
       "analysis": {
-        "contentType": "single_image",
-        "samplingConfigHash": "35ad8d4bf0dffc4b9bcd8d8684458cdc30ba803ab832f9cad3df6e33f5ac25fa",
+        "contentType": "multi_image",
+        "samplingConfigHash": "7929d42bc3d07d78cdea212337bbb2a717c6d8d6b50b9c3294ea42d13c81a2f0",
         "fallback": false,
         "samples": [
           {
             "sampleId": "work-015-sample-01",
             "source": "video",
             "role": "primary",
-            "timestampSeconds": 3.033,
+            "timestampSeconds": 2.289,
             "assetPath": "public/media/catalog/work-015/analysis/sample-01.jpg",
             "url": "/media/catalog/work-015/analysis/sample-01.jpg"
+          },
+          {
+            "sampleId": "work-015-sample-02",
+            "source": "video",
+            "role": "supporting",
+            "timestampSeconds": 4.274,
+            "assetPath": "public/media/catalog/work-015/analysis/sample-02.jpg",
+            "url": "/media/catalog/work-015/analysis/sample-02.jpg"
           }
         ]
       },
@@ -2005,5 +2013,5 @@
       }
     }
   ],
-  "generatedAt": "2026-07-25T13:28:04.978Z"
+  "generatedAt": "2026-07-25T13:48:16.371Z"
 }

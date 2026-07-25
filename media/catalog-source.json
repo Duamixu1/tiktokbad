@@ -15,7 +15,7 @@
     { "number": 12, "author": "跳水", "caption": "我想呼风唤雨 #日系 #留学 #天台 #电影感", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 10.519, "role": "primary" }] } },
     { "number": 13, "author": "夏宇航", "caption": "红雨飘泼泛起了回忆，怎么潜", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 14.025, "role": "primary" }] } },
     { "number": 14, "author": "杨", "caption": "你暑假在干嘛 #海", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 15.023, "role": "primary" }] } },
-    { "number": 15, "author": "黑觉觉", "caption": "不见尽头 #海边", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 3.033, "role": "primary" }] } },
+    { "number": 15, "author": "黑觉觉", "caption": "不见尽头 #海边", "analysis": { "contentType": "multi_image", "samples": [{ "source": "video", "timestampSeconds": 2.289, "role": "primary" }, { "source": "video", "timestampSeconds": 4.274, "role": "supporting" }] } },
     { "number": 16, "author": "报废车", "caption": "翻过雪山跨过草原，都能够发现我的踪迹 #徒步 #五台山 #colt45", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 7.533, "role": "primary" }] } },
     { "number": 17, "author": "摇欢", "caption": "相册翻遍了 #colt45 #弹壳", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 11.517, "role": "primary" }] } },
     { "number": 18, "author": "胖胖葛胖胖", "caption": "要去拯救世界了吗，模特发的 live 图花絮有很多人", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 12.533, "role": "primary" }] } },

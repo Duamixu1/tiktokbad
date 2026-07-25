@@ -18,10 +18,17 @@ import type {
 
 type AssetLoader = (assetPath: string) => Promise<ImageInput>;
 
+type SampleScore = {
+  sampleId: string;
+  visual: number;
+  rerank: number;
+  final: number;
+};
+
 type WorkScore = {
   work: CatalogWork;
+  samples: SampleScore[];
   matchedSampleId: string;
-  selectedSampleIds: string[];
   visual: number;
   rerank: number;
   atmosphere: number;
@@ -101,11 +108,11 @@ async function rerankAllWorks(
     const batchWorks = scores.slice(offset, offset + 4);
     const candidates = await Promise.all(
       batchWorks.flatMap((work) =>
-        work.selectedSampleIds.map(async (sampleId) => {
-          const sample = samples.get(sampleId);
-          if (!sample) throw new AiMatchError(`${sampleId} 不在 AI 索引中`);
+        work.samples.map(async (sampleScore) => {
+          const sample = samples.get(sampleScore.sampleId);
+          if (!sample) throw new AiMatchError(`${sampleScore.sampleId} 不在 AI 索引中`);
           return {
-            id: sampleId,
+            id: sampleScore.sampleId,
             image: await loadAsset(sample.assetPath),
           };
         }),
@@ -115,16 +122,13 @@ async function rerankAllWorks(
     const scoreBySample = new Map(reranked.map((item) => [item.id, item.score]));
 
     for (const work of batchWorks) {
-      const sampleScores = work.selectedSampleIds.map((sampleId) => {
-        const score = scoreBySample.get(sampleId);
+      for (const sample of work.samples) {
+        const score = scoreBySample.get(sample.sampleId);
         if (typeof score !== "number") {
-          throw new AiMatchError(`精排结果缺少 ${sampleId}`);
+          throw new AiMatchError(`精排结果缺少 ${sample.sampleId}`);
         }
-        return clamp01(score);
-      });
-      const maximum = Math.max(...sampleScores);
-      const mean = sampleScores.reduce((sum, value) => sum + value, 0) / sampleScores.length;
-      work.rerank = 0.7 * maximum + 0.3 * mean;
+        sample.rerank = clamp01(score);
+      }
     }
   }
 }
@@ -179,20 +183,20 @@ export async function matchRecommendations(options: {
       if (!sample) throw new AiMatchError(`${sampleId} 不在 AI 索引中`);
       return {
         sampleId,
-        similarity: clamp01((cosine(queryVector, sample.vector) + 1) / 2),
+        visual: clamp01((cosine(queryVector, sample.vector) + 1) / 2),
+        rerank: 0,
+        final: 0,
       };
     }).sort((left, right) =>
-      right.similarity - left.similarity || left.sampleId.localeCompare(right.sampleId)
+      right.visual - left.visual || left.sampleId.localeCompare(right.sampleId)
     );
     if (!sampleScores.length) throw new AiMatchError(`${workId} 没有可匹配样本`);
 
-    const maximum = sampleScores[0].similarity;
-    const overall = clamp01((cosine(queryVector, indexedWork.vector) + 1) / 2);
     return {
       work,
+      samples: sampleScores,
       matchedSampleId: sampleScores[0].sampleId,
-      selectedSampleIds: sampleScores.slice(0, 3).map((sample) => sample.sampleId),
-      visual: 0.6 * maximum + 0.4 * overall,
+      visual: sampleScores[0].visual,
       rerank: 0,
       atmosphere: atmosphereSimilarity(analysis, indexedWork.profile),
       final: 0,
@@ -202,9 +206,18 @@ export async function matchRecommendations(options: {
   await rerankAllWorks(query, scores, index, providers, loadAsset, signal);
 
   for (const score of scores) {
-    score.final = clamp01(
-      0.35 * score.visual + 0.5 * score.rerank + 0.15 * score.atmosphere,
-    );
+    for (const sample of score.samples) {
+      sample.final = clamp01(
+        0.35 * sample.visual + 0.5 * sample.rerank + 0.15 * score.atmosphere,
+      );
+    }
+    const matched = score.samples.toSorted((left, right) =>
+      right.final - left.final || left.sampleId.localeCompare(right.sampleId)
+    )[0];
+    score.matchedSampleId = matched.sampleId;
+    score.visual = matched.visual;
+    score.rerank = matched.rerank;
+    score.final = matched.final;
   }
   scores.sort((left, right) =>
     right.final - left.final || left.work.workId.localeCompare(right.work.workId)
