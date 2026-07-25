@@ -7,6 +7,7 @@ import {
   MOOD_CATEGORIES,
   SCENE_ANALYSIS_VERSION,
 } from "./types.ts";
+import { DASHSCOPE_ANALYSIS_PROMPT_VERSION } from "./providers/dashscope.ts";
 import type {
   AiIndex,
   ImageInput,
@@ -178,6 +179,9 @@ export function validateAiIndex(
   }
   if (index.analysisSchemaVersion !== SCENE_ANALYSIS_VERSION) {
     throw new AiIndexError("AI 索引的画面分析结构已过期，请重新生成");
+  }
+  if (index.analysisPromptVersion !== DASHSCOPE_ANALYSIS_PROMPT_VERSION) {
+    throw new AiIndexError("AI 索引的画面分析提示词已变化，请重新生成");
   }
   if (index.embeddingModel !== config.embeddingModel) {
     throw new AiIndexError("AI 索引的向量模型与当前配置不同，请重新生成");

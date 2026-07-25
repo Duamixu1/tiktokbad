@@ -18,6 +18,8 @@ const MOOD_KEYS = ["primary", "secondary", "scores"];
 const EVENT_PATTERN = /^[a-z0-9_]{1,40}$/u;
 
 export { SCENE_ANALYSIS_VERSION };
+export const DASHSCOPE_ANALYSIS_PROMPT_VERSION =
+  "dashscope-scene-analysis-prompt-v3";
 
 export class AiProviderError extends Error {
   readonly status?: number;
@@ -251,7 +253,7 @@ export function createDashScopeProviders(
                       "清冷高级=克制疏离、简约冷感；怀旧伤感=回忆告别、遗憾孤独；",
                       "酷燃热血=自信力量、速度激情。",
                       "例如学士服、校园和毕业合影可支持 graduation_photo/毕业照事件，",
-                      "但主情绪仍须依据实际光线、人物状态和构图在阳光青春或怀旧伤感等类别中判断。",
+                      "但主情绪仍须依据实际光线、人物状态和构图在阳光青春、怀旧伤感或酷燃热血等类别中判断。",
                     ].join(""),
                   },
                 ],

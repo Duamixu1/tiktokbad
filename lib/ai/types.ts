@@ -125,6 +125,7 @@ export type AiIndex = {
   generatedAt: string;
   analysisModel: string;
   analysisSchemaVersion: typeof SCENE_ANALYSIS_VERSION;
+  analysisPromptVersion: string;
   embeddingModel: string;
   dimension: number;
   samples: IndexedSample[];

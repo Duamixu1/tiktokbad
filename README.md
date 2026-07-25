@@ -20,11 +20,12 @@ cp .env.example .env.local
 ```bash
 npm run ai:index
 npm run ai:index:check
+npm run ai:eval
 npm run ai:smoke
 npm run dev
 ```
 
-`ai:index` 会读取 `public/media/catalog/catalog.json` 中每篇作品的 1～3 个权威分析样本，为每张样本分别调用真实图片向量和场景分析 API，保存事件语义、七类情绪分布与可见证据，并将索引写入被 Git 忽略的 `data/ai-index/index.json`。样本与标注未变化时会复用已有结果；执行中断时保留同目录断点，成功后自动清理；模型、分析结构、向量维度或采样配置变化时拒绝混用。
+`ai:index` 会读取 `public/media/catalog/catalog.json` 中每篇作品的 1～3 个权威分析样本，为每张样本分别调用真实图片向量和场景分析 API，保存事件语义、七类情绪分布与可见证据，并将索引写入被 Git 忽略的 `data/ai-index/index.json`。样本与标注未变化时会复用已有结果；执行中断时保留同目录断点，成功后自动清理；模型、分析结构、提示词、向量维度或采样配置变化时拒绝混用。
 
 普通开发检查不访问公网，也不需要 API Key。`media:check` 只在本机具备原始媒体时执行，`ai:index:check` 只在已经生成本地索引时执行：
 
@@ -36,7 +37,9 @@ npm run build
 git diff --check
 ```
 
-`npm run ai:smoke` 是 CLI 端到端在线检查；它会使用网页压缩后的预设样片和少量馆藏作品执行一次完整推荐。`ai:index`、`ai:smoke` 和运行中的推荐接口都会消耗第三方 AI API 配额。
+`npm run ai:eval` 使用版本化金标准运行同帧、留出帧、鲁棒性、人工照片和无关图评测，在 `artifacts/ai-evaluation/<run-id>/` 原子生成 HTML、JSON、CSV 报告。它默认运行全部套件，也可用 `npm run ai:eval -- --suite=human` 只运行人工照片；两种方式都会调用真实 API 并可能产生较多费用。
+
+`npm run ai:smoke` 是 CLI 端到端在线检查；它会使用网页压缩后的预设样片和少量馆藏作品执行一次完整推荐。`ai:index`、`ai:eval`、`ai:smoke` 和运行中的推荐接口都会消耗第三方 AI API 配额。
 
 ## 项目结构
 
@@ -50,10 +53,13 @@ scripts/
   prepare-media.mjs           视频转码、权威采样、联系表、封面和音频生成
   ai-index.ts                 增量生成离线向量索引
   ai-index-check.ts           校验索引与媒体是否一致
+  ai-eval.ts                  运行版本化真实 AI 评测并生成报告
   ai-smoke.ts                 真实托管 API 冒烟测试
+data/ai-evaluation/           人工金标准与评测集配置
 media/catalog-source.json     作品信息及权威分析样本配置
 media/contact-sheets/         人工选帧联系表，不提交
 artifacts/media-analysis/     可检查的媒体分析报告，不提交
+artifacts/ai-evaluation/      可检查的 AI 排名与指标报告，不提交
 public/media/                 网页视频、封面、分析样本和音频
 data/ai-index/                本地生成的 AI 索引，不提交
 docs/                         架构、HTTP 契约与部署说明

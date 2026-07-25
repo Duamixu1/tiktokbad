@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "datasetId": "in-boom-ai-gold-v1",
+  "createdAt": "2026-07-25",
+  "ratingScale": {
+    "0": "明确不相关",
+    "1": "有少量相关点，但整体不够合适",
+    "2": "明显相关，可以进入推荐前列",
+    "3": "高度相关，是优先推荐对象"
+  },
+  "unjudgedPolicy": "unjudged",
+  "humanQueries": [
+    {
+      "id": "human-photo-001",
+      "sourcePath": "photo/1.jpg",
+      "description": "雨天窗边单人照，安静、忧郁、略带清冷感",
+      "expectedAnalysis": {
+        "requiredConcepts": ["人像"],
+        "anyOfConcepts": ["雨天", "雨", "窗边"],
+        "primaryMoods": ["怀旧伤感"],
+        "topTwoMoods": ["怀旧伤感", "清冷高级"]
+      },
+      "relevance": [
+        {
+          "workId": "work-004",
+          "grade": 3,
+          "note": "雨后林间、低明度和安静忧郁的整体氛围最接近"
+        },
+        {
+          "workId": "work-023",
+          "grade": 3,
+          "note": "窗边单人构图、园林背景和克制人物状态接近"
+        },
+        {
+          "workId": "work-008",
+          "grade": 2,
+          "note": "单人女性、浅色服装和青绿色背景接近，但忧郁感较弱"
+        },
+        {
+          "workId": "work-024",
+          "grade": 2,
+          "note": "单人女性与传统园林画面接近，但阳光更强、雨天感较弱"
+        }
+      ],
+      "acceptance": {
+        "requiredTop1WorkIds": [],
+        "requiredGroup": {
+          "workIds": ["work-004", "work-008", "work-023", "work-024"],
+          "topK": 7,
+          "minimumHits": 4
+        }
+      },
+      "repeatCount": 2
+    },
+    {
+      "id": "human-photo-002",
+      "sourcePath": "photo/2.jpg",
+      "description": "单人毕业照，目光坚定、热血、自信，整体向上",
+      "expectedAnalysis": {
+        "requiredConcepts": ["毕业", "单人"],
+        "anyOfConcepts": ["学士服", "毕业照", "毕业生"],
+        "primaryMoods": ["酷燃热血"],
+        "topTwoMoods": ["酷燃热血", "阳光青春"]
+      },
+      "relevance": [
+        {
+          "workId": "work-034",
+          "grade": 3,
+          "note": "虽然不是毕业照，但单人、自信、运动力量和坚定向上的感觉最匹配"
+        },
+        {
+          "workId": "work-035",
+          "grade": 2,
+          "note": "毕业主题与积极动作匹配，但群像弱化了单人坚定感"
+        },
+        {
+          "workId": "work-037",
+          "grade": 2,
+          "note": "单人毕业主题匹配，但画面过于明媚甜美"
+        },
+        {
+          "workId": "work-036",
+          "grade": 1,
+          "note": "单人毕业主题匹配，但更偏回忆与伤感"
+        },
+        {
+          "workId": "work-038",
+          "grade": 1,
+          "note": "单人毕业主题匹配，但更偏潇洒玩乐而非坚定"
+        }
+      ],
+      "acceptance": {
+        "requiredTop1WorkIds": ["work-034"]
+      },
+      "repeatCount": 2
+    },
+    {
+      "id": "human-photo-003",
+      "sourcePath": "photo/3.jpg",
+      "description": "江南园林旅行单人照，温柔、平静、自然",
+      "expectedAnalysis": {
+        "requiredConcepts": ["人像", "园林"],
+        "anyOfConcepts": ["旅游", "旅行", "游览", "自拍"],
+        "primaryMoods": ["温柔治愈"],
+        "topTwoMoods": ["温柔治愈", "浪漫松弛"]
+      },
+      "relevance": [
+        {
+          "workId": "work-040",
+          "grade": 3,
+          "note": "明亮园林、人物与自然环境兼具，温柔舒展"
+        },
+        {
+          "workId": "work-041",
+          "grade": 3,
+          "note": "单人旅行、绿色山水和安静人物状态高度接近"
+        },
+        {
+          "workId": "work-039",
+          "grade": 2,
+          "note": "传统服饰和东方环境相关，但暗部较多、氛围更浓烈"
+        },
+        {
+          "workId": "work-042",
+          "grade": 2,
+          "note": "单人与中式建筑相关，但高反差阴影更清冷"
+        },
+        {
+          "workId": "work-043",
+          "grade": 2,
+          "note": "单人和中式亭台相关，但背影式构图更沉静忧郁"
+        }
+      ],
+      "acceptance": {
+        "requiredTop1WorkIds": ["work-040", "work-041"],
+        "requiredGroup": {
+          "workIds": ["work-039", "work-040", "work-041", "work-042", "work-043"],
+          "topK": 7,
+          "minimumHits": 5
+        }
+      },
+      "repeatCount": 2
+    }
+  ],
+  "holdoutQueries": [
+    {
+      "id": "holdout-work-015",
+      "workId": "work-015",
+      "videoPath": "public/media/catalog/work-015/video.mp4",
+      "timestampSeconds": 2.8
+    },
+    {
+      "id": "holdout-work-034",
+      "workId": "work-034",
+      "videoPath": "public/media/catalog/work-034/video.mp4",
+      "timestampSeconds": 12
+    },
+    {
+      "id": "holdout-work-036",
+      "workId": "work-036",
+      "videoPath": "public/media/catalog/work-036/video.mp4",
+      "timestampSeconds": 5.5
+    }
+  ],
+  "robustness": {
+    "sourceSampleIds": [
+      "work-001-sample-01",
+      "work-034-sample-02",
+      "work-041-sample-01"
+    ],
+    "transforms": [
+      "jpeg_recompress",
+      "center_crop",
+      "resize",
+      "brightness_contrast"
+    ]
+  },
+  "unrelatedQueries": [
+    {
+      "id": "unrelated-solid-gray",
+      "generator": "solid_gray"
+    },
+    {
+      "id": "unrelated-test-pattern",
+      "generator": "test_pattern"
+    }
+  ]
+}

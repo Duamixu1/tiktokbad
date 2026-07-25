@@ -17,6 +17,7 @@ import {
   validateAiIndex,
 } from "../lib/ai/index-store.ts";
 import { createAiProviders } from "../lib/ai/index.ts";
+import { DASHSCOPE_ANALYSIS_PROMPT_VERSION } from "../lib/ai/providers/dashscope.ts";
 import { SCENE_ANALYSIS_VERSION } from "../lib/ai/types.ts";
 import type {
   AiIndex,
@@ -32,6 +33,7 @@ type IndexProgress = {
   samplingConfigHash: string;
   analysisModel: string;
   analysisSchemaVersion: typeof SCENE_ANALYSIS_VERSION;
+  analysisPromptVersion: typeof DASHSCOPE_ANALYSIS_PROMPT_VERSION;
   embeddingModel: string;
   dimension: number;
   samples: IndexedSample[];
@@ -78,6 +80,7 @@ const compatiblePrevious = Boolean(
   previous &&
   previous.version === 3 &&
   previous.analysisSchemaVersion === SCENE_ANALYSIS_VERSION &&
+  previous.analysisPromptVersion === DASHSCOPE_ANALYSIS_PROMPT_VERSION &&
   previous.embeddingModel === config.embeddingModel &&
   previous.analysisModel === config.analysisModel &&
   previous.dimension === config.embeddingDimension,
@@ -91,6 +94,7 @@ const compatibleProgress = Boolean(
   progress &&
   progress.version === 3 &&
   progress.analysisSchemaVersion === SCENE_ANALYSIS_VERSION &&
+  progress.analysisPromptVersion === DASHSCOPE_ANALYSIS_PROMPT_VERSION &&
   progress.catalogVersion === catalog.version &&
   progress.catalogGeneratedAt === catalog.generatedAt &&
   progress.samplingConfigHash === catalog.samplingConfigHash &&
@@ -121,6 +125,7 @@ function saveProgress() {
     samplingConfigHash: catalog.samplingConfigHash,
     analysisModel: config.analysisModel,
     analysisSchemaVersion: SCENE_ANALYSIS_VERSION,
+    analysisPromptVersion: DASHSCOPE_ANALYSIS_PROMPT_VERSION,
     embeddingModel: config.embeddingModel,
     dimension: config.embeddingDimension,
     samples: [...checkpointSamples.values()],
@@ -205,6 +210,7 @@ const index: AiIndex = {
   generatedAt: new Date().toISOString(),
   analysisModel: config.analysisModel,
   analysisSchemaVersion: SCENE_ANALYSIS_VERSION,
+  analysisPromptVersion: DASHSCOPE_ANALYSIS_PROMPT_VERSION,
   embeddingModel: config.embeddingModel,
   dimension: config.embeddingDimension,
   samples,

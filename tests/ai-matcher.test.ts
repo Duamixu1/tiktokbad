@@ -139,6 +139,7 @@ const index: AiIndex = {
   generatedAt: "index-time",
   analysisModel: "analysis",
   analysisSchemaVersion: "scene-analysis-v2",
+  analysisPromptVersion: "dashscope-scene-analysis-prompt-v3",
   embeddingModel: "embedding",
   dimension: 2,
   samples: [
@@ -426,7 +427,7 @@ test("validates provider configuration and structured scene output", () => {
   );
 });
 
-test("accepts the frozen photo 2 expected-analysis fixture", () => {
+test("accepts the corrected photo 2 expected-analysis fixture", () => {
   const graduation = parseSceneAnalysis({
     semantics: {
       event: "graduation_photo",
@@ -437,23 +438,23 @@ test("accepts the frozen photo 2 expected-analysis fixture", () => {
       lighting: ["阳光", "明亮"],
     },
     mood: {
-      primary: "阳光青春",
-      secondary: ["温柔治愈"],
+      primary: "酷燃热血",
+      secondary: ["阳光青春"],
       scores: {
-        "阳光青春": 0.92,
-        "温柔治愈": 0.55,
-        "甜美元气": 0.3,
-        "浪漫松弛": 0.28,
-        "清冷高级": 0.12,
-        "怀旧伤感": 0.24,
-        "酷燃热血": 0.18,
+        "阳光青春": 0.78,
+        "温柔治愈": 0.24,
+        "甜美元气": 0.12,
+        "浪漫松弛": 0.14,
+        "清冷高级": 0.32,
+        "怀旧伤感": 0.16,
+        "酷燃热血": 0.91,
       },
     },
-    evidence: ["学士服和学位帽", "校园环境", "明亮阳光"],
+    evidence: ["学士服", "单人正面构图", "直视镜头与坚定表情", "强烈明暗"],
   });
 
   assert.equal(graduation.semantics.eventLabel, "毕业照");
-  assert.equal(graduation.mood.primary, "阳光青春");
+  assert.equal(graduation.mood.primary, "酷燃热血");
 });
 
 test("rejects legacy indexes and mismatched sampling configurations", () => {
@@ -478,6 +479,14 @@ test("rejects legacy indexes and mismatched sampling configurations", () => {
       config,
     ),
     /画面分析结构已过期/,
+  );
+  assert.throws(
+    () => validateAiIndex(
+      { ...index, analysisPromptVersion: "old-prompt" },
+      catalog,
+      config,
+    ),
+    /提示词已变化/,
   );
   assert.throws(
     () => validateAiIndex(
