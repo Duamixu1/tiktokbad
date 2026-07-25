@@ -119,11 +119,17 @@ jobs:
           ssh \
             -i "$HOME/.ssh/deploy_key" \
             -p "$DEPLOY_PORT" \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=20 \
+            -o TCPKeepAlive=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "install -d -m 700 '$remote_dir'"
           scp \
             -i "$HOME/.ssh/deploy_key" \
             -P "$DEPLOY_PORT" \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=20 \
+            -o TCPKeepAlive=yes \
             "$RUNNER_TEMP/source.tar.gz" \
             "$RUNNER_TEMP/source.tar.gz.sha256" \
             scripts/deploy-server.sh \
@@ -142,6 +148,9 @@ jobs:
           ssh \
             -i "$HOME/.ssh/deploy_key" \
             -p "$DEPLOY_PORT" \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=20 \
+            -o TCPKeepAlive=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "DEPLOY_SHA='$GITHUB_SHA' \
              DEPLOY_DOMAIN='$DEPLOY_DOMAIN' \
