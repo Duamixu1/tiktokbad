@@ -451,6 +451,13 @@ test("validates provider configuration and structured scene output", () => {
   assert.deepEqual(
     parseSceneAnalysis({
       ...analysis,
+      semantics: { ...analysis.semantics, subjects: [] },
+    }).semantics.subjects,
+    [],
+  );
+  assert.deepEqual(
+    parseSceneAnalysis({
+      ...analysis,
       semantics: {
         ...analysis.semantics,
         lighting: ["光".repeat(25)],

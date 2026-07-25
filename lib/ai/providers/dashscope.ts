@@ -233,7 +233,7 @@ export function parseSceneAnalysis(value: unknown): SceneAnalysis {
     semantics: {
       event,
       eventLabel: textField(semantics.eventLabel, "semantics.eventLabel", 24),
-      subjects: textList(semantics.subjects, "semantics.subjects", 1, 6),
+      subjects: textList(semantics.subjects, "semantics.subjects", 0, 6),
       scene: textList(semantics.scene, "semantics.scene", 1, 6),
       objects: textList(semantics.objects, "semantics.objects", 0, 8),
       lighting: textList(semantics.lighting, "semantics.lighting", 0, 6),
