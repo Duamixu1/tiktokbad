@@ -8,7 +8,8 @@
 每次发布都以完整 Git commit SHA 为不可变版本：
 
 1. CI 使用 Node.js 22.23.1 执行 `npm ci`、lint、测试和生产构建。
-2. Workflow 打包源码并生成 SHA-256，服务器校验通过后才解压。
+2. Workflow 打包源码并生成 SHA-256，服务器校验通过后才解压；较大的媒体素材保存在
+   服务器持久化目录，不随每次代码发布重复传输。
 3. 服务器构建带完整 commit revision label 的 Docker 镜像。
 4. 新版本使用独立 AI 索引目录。它会从当前索引增量复用，再执行生成和一致性校验；
    不会修改线上容器正在读取的索引。
@@ -48,12 +49,14 @@ SSH 用户必须能执行 Docker，并可写入以下目录：
 ```text
 /opt/douyin-music-helper-releases/
 /opt/douyin-music-helper-data/
+/opt/douyin-music-helper-data/media/
 /opt/douyin-music-helper-config/.env.local
 ```
 
 `.env.local` 只保存在服务器，权限应为 `600`，不通过 Actions 上传。至少包含
 `DASHSCOPE_API_KEY`、Provider、模型、维度和 `AI_INDEX_PATH`。运行时索引固定挂载到
-`/app/data/ai-index`。
+`/app/data/ai-index`。媒体目录固定挂载到 `/app/public/media`，部署前必须存在
+`/opt/douyin-music-helper-data/media/catalog/catalog.json`。
 
 ## 手动发布与回滚
 

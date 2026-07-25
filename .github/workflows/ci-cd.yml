@@ -95,6 +95,7 @@ jobs:
             --exclude=node_modules \
             --exclude=.next \
             --exclude=data \
+            --exclude=public/media \
             --exclude=media/contact-sheets \
             --exclude=outputs \
             --exclude=work \

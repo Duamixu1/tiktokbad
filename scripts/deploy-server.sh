@@ -13,6 +13,7 @@ APP_PORT="${APP_PORT:-3000}"
 CANDIDATE_PORT="${CANDIDATE_PORT:-3001}"
 RELEASES_ROOT="${RELEASES_ROOT:-/opt/douyin-music-helper-releases}"
 DATA_ROOT="${DATA_ROOT:-/opt/douyin-music-helper-data}"
+MEDIA_DIR="${MEDIA_DIR:-$DATA_ROOT/media}"
 ENV_FILE="${ENV_FILE:-/opt/douyin-music-helper-config/.env.local}"
 CURRENT_LINK="${CURRENT_LINK:-/opt/douyin-music-helper-current}"
 INDEX_CURRENT_LINK="${INDEX_CURRENT_LINK:-/opt/douyin-music-helper-index-current}"
@@ -41,6 +42,10 @@ done
 }
 [[ -f "$ENV_FILE" ]] || {
   echo "Missing server environment file: $ENV_FILE" >&2
+  exit 2
+}
+[[ -s "$MEDIA_DIR/catalog/catalog.json" ]] || {
+  echo "Missing persistent media catalog: $MEDIA_DIR/catalog/catalog.json" >&2
   exit 2
 }
 
@@ -123,6 +128,7 @@ fi
 docker run --rm \
   --user 0:0 \
   --env-file "$ENV_FILE" \
+  --volume "$MEDIA_DIR:/app/public/media:ro" \
   --volume "$index_dir:/app/data/ai-index" \
   "$image_tag" npm run ai:index
 
@@ -131,12 +137,14 @@ find "$index_dir" -type f -exec chmod 644 {} +
 
 docker run --rm \
   --env-file "$ENV_FILE" \
+  --volume "$MEDIA_DIR:/app/public/media:ro" \
   --volume "$index_dir:/app/data/ai-index:ro" \
   "$image_tag" npm run ai:index:check
 
 if [[ "$DEPLOY_AI_SMOKE" == "1" ]]; then
   docker run --rm \
     --env-file "$ENV_FILE" \
+    --volume "$MEDIA_DIR:/app/public/media:ro" \
     --volume "$index_dir:/app/data/ai-index:ro" \
     "$image_tag" npm run ai:smoke
 fi
@@ -147,6 +155,7 @@ docker rm -f "$candidate_name" >/dev/null 2>&1 || true
 docker run --detach \
   --name "$candidate_name" \
   --env-file "$ENV_FILE" \
+  --volume "$MEDIA_DIR:/app/public/media:ro" \
   --volume "$index_dir:/app/data/ai-index:ro" \
   --publish "127.0.0.1:$CANDIDATE_PORT:3000" \
   "$image_tag" >/dev/null
@@ -194,6 +203,7 @@ docker run --detach \
   --restart unless-stopped \
   --name "$APP_NAME" \
   --env-file "$ENV_FILE" \
+  --volume "$MEDIA_DIR:/app/public/media:ro" \
   --volume "$index_dir:/app/data/ai-index:ro" \
   --publish "127.0.0.1:$APP_PORT:3000" \
   "$image_tag" >/dev/null
