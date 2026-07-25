@@ -13,10 +13,12 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(css, /@media \(max-width:\s*520px\)/);
   assert.match(css, /\.app-stage\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;/s);
   assert.match(css, /\.phone-shell\s*\{[^}]*height:\s*100%;[^}]*min-height:\s*0;/s);
-  assert.match(
-    css,
-    /\.swipe-hint\s*\{[^}]*bottom:\s*calc\(70px \+ env\(safe-area-inset-bottom\)\);[^}]*z-index:\s*6;/s,
-  );
+  assert.match(css, /\.picker-backdrop\.has-results\s*\{[^}]*background:\s*rgb\(0 0 0 \/ 0\.14\);/s);
+  assert.match(css, /\.picker-backdrop\.is-scanning\s*\{[^}]*background:\s*transparent;/s);
+  assert.match(css, /\.music-picker\.result-picker\s*\{[^}]*height:\s*100%;[^}]*background:\s*transparent;/s);
+  assert.match(css, /\.result-card-button\s*\{[^}]*backdrop-filter:\s*blur\(22px\);/s);
+  assert.match(css, /\.result-carousel article\.focused\s*\{[^}]*transform:\s*scale\(1\);/s);
+  assert.doesNotMatch(page, /左右滑动查看更多/);
   assert.match(page, /favoriteWorkIds:\s*string\[\]/);
   assert.match(page, /libraryWorkIds:\s*string\[\]/);
   assert.match(page, /aria-label=\{isFavorited \? "取消收藏作品" : "收藏作品"\}/);
@@ -41,10 +43,21 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.match(page, /1280\s*\/\s*Math\.max\(width,\s*height\)/);
   assert.match(page, /capture="environment"/);
   assert.equal(page.match(/src: "\/media\/presets\/portrait-placeholder\.jpg"/g)?.length, 3);
-  assert.match(page, /正在理解画面/);
+  assert.match(page, /AI 查询中/);
+  assert.doesNotMatch(page, /recommendation-scanner|AI 正在理解你的图片/);
   assert.match(page, /automaticRecommendationRequests/);
-  assert.match(page, /匹配 \{String\(result\.rank\)\.padStart\(2, "0"\)\}/);
+  assert.match(page, /className="result-card-button"/);
+  assert.match(page, /className="result-action-bar"/);
+  assert.match(page, /onScroll=\{handleResultScroll\}/);
+  assert.match(page, /data-music-id=\{item\.id\}/);
+  assert.match(page, /setPreviewId\(firstMusicId\)/);
+  assert.match(page, /发布作品/);
+  assert.match(page, /\{String\(result\.rank\)\.padStart\(2, "0"\)\}/);
+  assert.match(page, /hasRecommendationResults/);
+  assert.match(page, /暂无强相关匹配，以下为相对接近结果/);
+  assert.doesNotMatch(page, /AI MATCH · 真实分析|视觉 \{result\.breakdown\.visual\}/);
   assert.doesNotMatch(page, /setTimeout\(\(\) => setMode\("results"\)/);
+  assert.doesNotMatch(page, /scanTimer/);
   assert.doesNotMatch(page, /TOP \{result\.rank\}/);
   assert.match(client, /form\.append\("image"/);
   assert.match(client, /form\.append\("libraryWorkIds"/);

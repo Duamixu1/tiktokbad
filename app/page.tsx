@@ -669,6 +669,7 @@ function CameraScreen({
   onPreset,
   selectedPhoto,
   isScanning,
+  isMatching,
   onRetake,
   onContinue,
 }: {
@@ -677,6 +678,7 @@ function CameraScreen({
   onPreset: (src: string, label: string) => void;
   selectedPhoto: SelectedPhoto | null;
   isScanning: boolean;
+  isMatching: boolean;
   onRetake: () => void;
   onContinue: () => void;
 }) {
@@ -846,11 +848,11 @@ function CameraScreen({
       {selectedPhoto && isScanning && (
         <div className="photo-scanner" role="status">
           <span className="scan-line" />
-          <div><strong>正在理解画面</strong><small>识别主体、场景与氛围</small></div>
+          <div><strong>AI 查询中</strong></div>
         </div>
       )}
 
-      {selectedPhoto && !isScanning && (
+      {selectedPhoto && !isScanning && !isMatching && (
         <div className="frozen-photo-actions">
           <button type="button" onClick={onRetake}>重新拍摄</button>
           <button type="button" onClick={onContinue}>继续匹配音乐</button>
@@ -940,7 +942,11 @@ function MusicPicker({
   autoRecommendKey,
   onClose,
   onConfirm,
+  onRetake,
+  onPublish,
   onNeedPhoto,
+  onRecommendationStarted,
+  onRecommendationSettled,
 }: {
   selectedMusicId: string | null;
   selectedPhoto: SelectedPhoto | null;
@@ -948,22 +954,33 @@ function MusicPicker({
   autoRecommendKey: string | null;
   onClose: () => void;
   onConfirm: (item: MusicItem) => void;
+  onRetake: () => void;
+  onPublish: (item: MusicItem) => void;
   onNeedPhoto: () => void;
+  onRecommendationStarted: () => void;
+  onRecommendationSettled: () => void;
 }) {
   const [tab, setTab] = useState<MusicTab>("音乐馆");
   const [mode, setMode] = useState<PickerMode>(autoRecommendKey ? "loading" : "grid");
   const [previewId, setPreviewId] = useState<string | null>(selectedMusicId);
+  const [focusedResultId, setFocusedResultId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const audioRef = useRef<HTMLAudioElement>(null);
   const requestController = useRef<AbortController | null>(null);
+  const resultCarouselRef = useRef<HTMLDivElement>(null);
+  const scrollSelectionTimer = useRef<number | null>(null);
+  const previewIdRef = useRef<string | null>(selectedMusicId);
   const libraryWorkIds = useMemo(
     () => libraryItems.flatMap((item) => item.workId ? [item.workId] : []),
     [libraryItems],
   );
 
-  useEffect(() => () => requestController.current?.abort(), []);
+  useEffect(() => () => {
+    requestController.current?.abort();
+    if (scrollSelectionTimer.current) window.clearTimeout(scrollSelectionTimer.current);
+  }, []);
 
   const recommendationMusic = (item: RecommendationItem): MusicItem => ({
     id: item.music.id,
@@ -981,6 +998,8 @@ function MusicPicker({
 
   const resultMusic = recommendations?.items.map(recommendationMusic) ?? [];
   const selectableMusic = [...resultMusic, ...libraryItems, ...platformMusicItems];
+  const hasRecommendationResults = mode === "results" && Boolean(recommendations?.items.length);
+  const isScanningForRecommendations = mode === "loading" && Boolean(selectedPhoto);
 
   const preview = (id: string) => {
     const audio = audioRef.current;
@@ -992,9 +1011,12 @@ function MusicPicker({
     }
     const item = selectableMusic.find((music) => music.id === id);
     if (!item?.previewUrl) {
+      previewIdRef.current = id;
+      setPreviewId(id);
       setIsPlaying(false);
       return;
     }
+    previewIdRef.current = id;
     setPreviewId(id);
     audio.src = item.previewUrl;
     audio.currentTime = 0;
@@ -1008,14 +1030,19 @@ function MusicPicker({
       return;
     }
     if (libraryItems.length === 0) {
-      setRecommendations(emptyLibraryRecommendation());
+      const response = emptyLibraryRecommendation();
+      setRecommendations(response);
+      previewIdRef.current = null;
       setPreviewId(null);
+      setFocusedResultId(null);
       setMode("results");
+      onRecommendationSettled();
       return;
     }
     requestController.current?.abort();
     const controller = new AbortController();
     requestController.current = controller;
+    onRecommendationStarted();
     setMode("loading");
     setErrorMessage("");
     audioRef.current?.pause();
@@ -1027,13 +1054,18 @@ function MusicPicker({
         libraryWorkIds,
         controller.signal,
       );
+      const firstMusicId = response.items[0]?.music.id ?? null;
       setRecommendations(response);
-      setPreviewId(null);
+      previewIdRef.current = firstMusicId;
+      setPreviewId(firstMusicId);
+      setFocusedResultId(firstMusicId);
       setMode("results");
+      onRecommendationSettled();
     } catch (error) {
       if (controller.signal.aborted) return;
       setErrorMessage(error instanceof Error ? error.message : "推荐失败，请稍后重试");
       setMode("error");
+      onRecommendationSettled();
     }
   };
 
@@ -1057,37 +1089,84 @@ function MusicPicker({
     void request
       .then((response) => {
         if (!active) return;
+        const firstMusicId = response.items[0]?.music.id ?? null;
         setRecommendations(response);
-        setPreviewId(null);
+        previewIdRef.current = firstMusicId;
+        setPreviewId(firstMusicId);
+        setFocusedResultId(firstMusicId);
         setMode("results");
+        onRecommendationSettled();
       })
       .catch((error) => {
         if (!active) return;
         setErrorMessage(error instanceof Error ? error.message : "推荐失败，请稍后重试");
         setMode("error");
+        onRecommendationSettled();
       });
 
     return () => {
       active = false;
     };
-  }, [autoRecommendKey, libraryWorkIds, selectedPhoto]);
+  }, [autoRecommendKey, libraryWorkIds, onRecommendationSettled, selectedPhoto]);
+
+  const handleResultScroll = () => {
+    const carousel = resultCarouselRef.current;
+    if (!carousel) return;
+    const carouselCenter = carousel.getBoundingClientRect().left + carousel.clientWidth / 2;
+    const cards = Array.from(carousel.querySelectorAll<HTMLElement>("article[data-music-id]"));
+    const nearest = cards.reduce<HTMLElement | null>((current, card) => {
+      if (!current) return card;
+      const cardRect = card.getBoundingClientRect();
+      const currentRect = current.getBoundingClientRect();
+      const cardDistance = Math.abs(cardRect.left + cardRect.width / 2 - carouselCenter);
+      const currentDistance = Math.abs(currentRect.left + currentRect.width / 2 - carouselCenter);
+      return cardDistance < currentDistance ? card : current;
+    }, null);
+    const musicId = nearest?.dataset.musicId;
+    if (!musicId) return;
+
+    setFocusedResultId(musicId);
+    if (scrollSelectionTimer.current) window.clearTimeout(scrollSelectionTimer.current);
+    scrollSelectionTimer.current = window.setTimeout(() => {
+      scrollSelectionTimer.current = null;
+      if (previewIdRef.current === musicId) return;
+      audioRef.current?.pause();
+      setIsPlaying(false);
+      previewIdRef.current = musicId;
+      setPreviewId(musicId);
+    }, 120);
+  };
 
   const switchTab = (nextTab: MusicTab) => {
     setTab(nextTab);
     setMode("grid");
+    setFocusedResultId(null);
     audioRef.current?.pause();
     setIsPlaying(false);
   };
 
   return (
-    <div className="picker-backdrop" role="dialog" aria-modal="true" aria-label="选择音乐">
+    <div
+      className={`picker-backdrop${hasRecommendationResults ? " has-results" : ""}${isScanningForRecommendations ? " is-scanning" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="选择音乐"
+    >
       <audio ref={audioRef} preload="none" onEnded={() => setIsPlaying(false)} />
-      <div className="music-picker">
-        <button type="button" className="picker-handle" aria-label="关闭音乐选择" onClick={onClose} />
-        <div className="picker-title-row">
-          <div><span>为这组图文配乐</span><small>试听后选择你喜欢的音乐</small></div>
-          <button type="button" onClick={onClose} aria-label="关闭">×</button>
-        </div>
+      <div className={`music-picker${hasRecommendationResults ? " result-picker" : ""}${isScanningForRecommendations ? " scanning-picker" : ""}`}>
+        {hasRecommendationResults ? (
+          <div className="result-top-controls">
+            <button type="button" onClick={onClose} aria-label="关闭音乐选择">×</button>
+          </div>
+        ) : !isScanningForRecommendations && (
+          <>
+            <button type="button" className="picker-handle" aria-label="关闭音乐选择" onClick={onClose} />
+            <div className="picker-title-row">
+              <div><span>为这组图文配乐</span><small>试听后选择你喜欢的音乐</small></div>
+              <button type="button" onClick={onClose} aria-label="关闭">×</button>
+            </div>
+          </>
+        )}
 
         {mode === "grid" && (
           <>
@@ -1154,17 +1233,6 @@ function MusicPicker({
           </>
         )}
 
-        {mode === "loading" && (
-          <div className="ai-loading">
-            <div className="scanner-orbit"><span>✦</span></div>
-            <h3>AI 正在理解你的图片</h3>
-            <p>分析色彩、内容与情绪氛围...</p>
-            <div className="loading-steps">
-              <span>✓ 视觉特征</span><span>✓ 语义场景</span><span>◌ 氛围匹配</span>
-            </div>
-          </div>
-        )}
-
         {mode === "error" && (
           <div className="ai-error" role="alert">
             <span>!</span>
@@ -1177,50 +1245,54 @@ function MusicPicker({
 
         {mode === "results" && (
           <div className="ai-results">
-            <div className="results-heading">
-              <div>
-                <span className="eyebrow">AI MATCH · 真实分析</span>
-                <h3>找到 {recommendations?.returnedCount ?? 0} 篇相近作品</h3>
-              </div>
-              <button type="button" onClick={() => setMode("grid")}>返回</button>
-            </div>
-            {recommendations && (
-              <p className={`analysis-summary ${recommendations.lowConfidence ? "low-confidence" : ""}`}>
-                {recommendations.queryAnalysis.summary}
-              </p>
+            {hasRecommendationResults && recommendations?.lowConfidence && (
+              <p className="result-confidence">暂无强相关匹配，以下为相对接近结果</p>
             )}
             {recommendations?.items.length ? (
-              <div className="result-carousel">
+              <div className="result-carousel" ref={resultCarouselRef} onScroll={handleResultScroll}>
               {recommendations.items.map((result) => {
                 const item = recommendationMusic(result);
                 return (
                 <article
                   key={result.workId}
-                  className={previewId === item.id ? "selected" : ""}
+                  data-music-id={item.id}
+                  className={`${focusedResultId === item.id ? "focused" : ""}${previewId === item.id ? " selected" : ""}`}
                 >
-                  <span className="rank-badge">
-                    匹配 {String(result.rank).padStart(2, "0")} / {recommendations.returnedCount}
-                  </span>
-                  <button type="button" className="result-vinyl-button" onClick={() => preview(item.id)}>
-                    {item.coverUrl ? (
-                      <span className="result-cover-wrap">
-                        <img src={item.coverUrl} alt="" />
-                      </span>
-                    ) : (
-                      <Vinyl item={item} large playing={previewId === item.id && isPlaying} />
-                    )}
-                    <span className="play-badge">{previewId === item.id && isPlaying ? "Ⅱ" : "▶"}</span>
-                  </button>
-                  <h4>{item.title}</h4>
-                  <p>{item.artist} · {item.duration}</p>
-                  <div className="match-row"><span>综合匹配度</span><strong>{item.match}%</strong></div>
-                  <div className="match-bar"><span style={{ width: `${item.match}%` }} /></div>
-                  <small className="match-reason">✦ {item.reason}</small>
-                  <small className="score-breakdown">
-                    视觉 {result.breakdown.visual} · 精排 {result.breakdown.rerank} · 氛围 {result.breakdown.atmosphere}
-                  </small>
-                  <button type="button" className="select-result-button" onClick={() => preview(item.id)}>
-                    {previewId === item.id ? "已选中 · 点击试听" : "选择这首音乐"}
+                  <button
+                    type="button"
+                    className="result-card-button"
+                    onClick={(event) => {
+                      event.currentTarget.closest("article")?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "nearest",
+                        inline: "center",
+                      });
+                      setFocusedResultId(item.id);
+                      preview(item.id);
+                    }}
+                    aria-label={`${previewId === item.id && isPlaying ? "暂停" : "试听"} ${item.title}，匹配度 ${item.match}%，排名 ${result.rank}/${recommendations.returnedCount}`}
+                  >
+                    <span className="rank-badge">
+                      {String(result.rank).padStart(2, "0")}
+                    </span>
+                    <span className="result-vinyl-wrap">
+                      {item.coverUrl ? (
+                        <span className="result-cover-wrap">
+                          <img src={item.coverUrl} alt="" />
+                        </span>
+                      ) : (
+                        <Vinyl item={item} large playing={previewId === item.id && isPlaying} />
+                      )}
+                      <span className="play-badge">{previewId === item.id && isPlaying ? "Ⅱ" : "▶"}</span>
+                    </span>
+                    <h4>{item.title}</h4>
+                    <span className="result-match-row">
+                      <span>匹配度</span>
+                      <strong>{item.match}%</strong>
+                    </span>
+                    <span className="match-bar" aria-label={`综合匹配度 ${item.match}%`}>
+                      <span style={{ width: `${item.match}%` }} />
+                    </span>
                   </button>
                 </article>
                 );
@@ -1233,11 +1305,24 @@ function MusicPicker({
                 <p>先收藏图文作品，再回来进行视觉匹配。</p>
               </div>
             )}
-            {!!recommendations?.items.length && <p className="swipe-hint">‹　左右滑动查看更多　›</p>}
           </div>
         )}
 
-        {mode !== "loading" && mode !== "error" && (
+        {hasRecommendationResults ? (
+          <div className="result-action-bar">
+            <button type="button" onClick={onRetake}><span>↻</span>重拍</button>
+            <button
+              type="button"
+              disabled={!previewId}
+              onClick={() => {
+                const selected = selectableMusic.find((item) => item.id === previewId);
+                if (selected) onPublish(selected);
+              }}
+            >
+              <span>✓</span>发布作品
+            </button>
+          </div>
+        ) : mode !== "loading" && mode !== "error" && (
           <div className="picker-confirm-bar">
             <div>
               {previewId ? (
@@ -1307,7 +1392,6 @@ export default function Home() {
   const [autoRecommendKey, setAutoRecommendKey] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
-  const scanTimer = useRef<number | null>(null);
   const selectedPhotoRef = useRef<SelectedPhoto | null>(null);
 
   useEffect(() => {
@@ -1358,7 +1442,6 @@ export default function Home() {
   useEffect(() => () => {
     const photo = selectedPhotoRef.current;
     if (photo?.revokeOnReplace) URL.revokeObjectURL(photo.previewUrl);
-    if (scanTimer.current) window.clearTimeout(scanTimer.current);
   }, []);
 
   const showToast = (message: string) => {
@@ -1368,10 +1451,6 @@ export default function Home() {
   };
 
   const navigate = (nextScreen: Screen) => {
-    if (scanTimer.current) {
-      window.clearTimeout(scanTimer.current);
-      scanTimer.current = null;
-    }
     setPickerOpen(false);
     setAutoRecommendKey(null);
     setIsScanning(false);
@@ -1395,22 +1474,17 @@ export default function Home() {
     globalThis.crypto?.randomUUID?.() ??
     `recommendation-${Date.now()}-${Math.random().toString(16).slice(2)}`
   );
+  const startRecommendationScan = useCallback(() => setIsScanning(true), []);
+  const finishRecommendationScan = useCallback(() => setIsScanning(false), []);
 
   const beginPhotoFlow = (photo: SelectedPhoto) => {
-    if (scanTimer.current) window.clearTimeout(scanTimer.current);
     replacePhoto(photo);
     setSelectedMusicOverride(null);
     setState((current) => ({ ...current, selectedMusicId: null }));
-    setPickerOpen(false);
-    setAutoRecommendKey(null);
     setIsScanning(true);
     setScreen("create");
-    scanTimer.current = window.setTimeout(() => {
-      scanTimer.current = null;
-      setIsScanning(false);
-      setAutoRecommendKey(nextRecommendationKey());
-      setPickerOpen(true);
-    }, 700);
+    setAutoRecommendKey(nextRecommendationKey());
+    setPickerOpen(true);
   };
 
   const useCapturedPhoto = (blob: Blob) => {
@@ -1442,12 +1516,12 @@ export default function Home() {
 
   const retryMatching = () => {
     if (!selectedPhoto) return;
+    setIsScanning(true);
     setAutoRecommendKey(nextRecommendationKey());
     setPickerOpen(true);
   };
 
   const retakePhoto = () => {
-    if (scanTimer.current) window.clearTimeout(scanTimer.current);
     setIsScanning(false);
     setPickerOpen(false);
     setAutoRecommendKey(null);
@@ -1493,6 +1567,19 @@ export default function Home() {
     navigate("success");
   };
 
+  const publishWithMusic = (item: MusicItem) => {
+    setSelectedMusicOverride(item);
+    setState((current) => ({
+      ...current,
+      selectedMusicId: item.id,
+      isPublished: true,
+    }));
+    setPickerOpen(false);
+    setAutoRecommendKey(null);
+    setScreen("success");
+    showToast("作品发布成功");
+  };
+
   const selectedMusic =
     selectedMusicOverride ??
     works.map((work) => work.music).find((item) => item.id === state.selectedMusicId) ??
@@ -1530,6 +1617,7 @@ export default function Home() {
           <CameraScreen
             selectedPhoto={selectedPhoto}
             isScanning={isScanning}
+            isMatching={pickerOpen && autoRecommendKey !== null}
             onBack={() => {
               replacePhoto(null);
               navigate("feed");
@@ -1563,10 +1651,15 @@ export default function Home() {
             libraryItems={libraryItems}
             autoRecommendKey={autoRecommendKey}
             onClose={() => {
+              setIsScanning(false);
               setPickerOpen(false);
               setAutoRecommendKey(null);
             }}
             onConfirm={confirmMusic}
+            onRetake={retakePhoto}
+            onPublish={publishWithMusic}
+            onRecommendationStarted={startRecommendationScan}
+            onRecommendationSettled={finishRecommendationScan}
             onNeedPhoto={() => {
               showToast("请先拍摄或选择一张照片");
               navigate("create");
