@@ -29,7 +29,7 @@ embedImage(image)                      // number[]
 rerankImages(query, candidates)        // candidate scores
 ```
 
-目前三个能力均由 `providers/dashscope.ts` 实现，使用原生 `fetch`。未来可以分别替换其中任意能力，而不改变路由、索引格式或页面契约。
+目前三个能力均由 `providers/dashscope.ts` 实现，使用原生 `fetch`。比赛版本已冻结为分析/精排使用 `qwen3-vl-flash`、向量使用 `qwen3-vl-embedding`，不再安排其他 Provider、付费专用 rerank 或视频直读选型；三个能力边界继续保留，便于独立测试和失败归因。
 
 ## 媒体与离线索引
 

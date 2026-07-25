@@ -2,7 +2,7 @@
 
 ## 产品边界
 
-这是“音爆（IN BOOM）”的手机竖屏 H5 Demo，面向抖音图文作品的音乐收藏与推荐场景。当前版本包含 43 条本地视频、网页相机、音乐馆收藏和由 Next.js 服务端调用托管 AI API 的视觉语义推荐。
+这是“音爆（IN BOOM）”的手机竖屏 H5 Demo，面向抖音图文作品的音乐收藏与推荐场景。当前版本包含 43 条本地视频、49 张人工确认的权威分析样本、网页相机、音乐馆收藏和由 Next.js 服务端调用托管 AI API 的视觉语义推荐。
 
 项目暂不包含真实抖音接口、账号、数据库或正式发布。浏览器状态使用 `localStorage`；服务端不保存用户照片，但照片会发送给所配置的第三方 AI API。
 
@@ -11,13 +11,14 @@
 - 保持现有单页状态机，除非需求明确需要新路由。
 - 前端只调用同源 HTTP API，不直接导入 `lib/ai/` 或读取服务端环境变量。
 - AI 能力按分析、向量、精排分别实现；不要假设供应商接口可以互换。
+- 比赛版本冻结为 DashScope：分析与精排使用 `qwen3-vl-flash`，向量使用 `qwen3-vl-embedding`；不再进行其他 Provider、付费 `qwen3-vl-rerank` 或视频直读选型。
 - 接口变化先同步 `docs/api-contract.md`。
 - 不删除 `video/`、`name/`、`photo/`、`media/` 或 `public/media/catalog/`。
 - `media/catalog-source.json` 的 `analysis.samples` 是算法采样的权威配置；每篇 1～3 张且必须恰有一个 `primary`，不得恢复固定均匀抽帧。
 - 不删除“抖音原收藏”和“收藏到音乐馆”中的任意一个，两者是独立状态。
 - 保持 `360–430px` 手机宽度、全面屏安全区和桌面居中预览可用。
 - API Key 只能用于服务端，禁止放入 `NEXT_PUBLIC_*`、客户端代码、日志或响应。
-- 普通测试必须使用 Provider mock，不访问公网；开发脚本中的真实调用只放在 `ai:index` 与 `ai:smoke`，运行时仅由同源推荐路由调用 Provider。
+- 普通测试必须使用 Provider mock，不访问公网；开发脚本中的真实调用只放在 `ai:index`、`ai:eval` 与 `ai:smoke`，运行时仅由同源推荐路由调用 Provider。
 - `data/ai-index/index.json` 不进入 Git；部署真实推荐前必须明确索引如何进入运行环境，不能把 UI 构建成功当作推荐链路可用。
 
 ## 完成检查

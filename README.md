@@ -87,6 +87,7 @@ npm run ai:index
 
 ## AI 与隐私边界
 
+- 比赛版本固定使用 DashScope：画面分析与多图精排为 `qwen3-vl-flash`，图片向量为 `qwen3-vl-embedding`；后续不再进行其他 Provider/API 选型。
 - 浏览器只请求同源 `POST /api/recommendations`，看不到 API Key。
 - Next.js 服务端不把用户照片写入磁盘、索引或持久缓存。
 - 照片会被发送给 `.env.local` 中配置的第三方 AI API 进行分析、向量化和精排；第三方如何处理数据以其服务条款为准。
