@@ -42,8 +42,8 @@ const moodScores: Record<MoodCategory, number> = {
 const graduationAnalysis: SceneAnalysis = {
   semantics: {
     event: "graduation_photo",
-    eventLabel: "单人毕业照",
-    subjects: ["单人", "毕业生"],
+    eventLabel: "毕业照",
+    subjects: ["青年男性"],
     scene: ["校园"],
     objects: ["学士服"],
     lighting: ["强烈明暗"],
@@ -266,6 +266,7 @@ test("writes HTML, JSON and CSV atomically without overwriting an existing run",
       ]))],
     );
     const summary = aggregateEvaluationResults([scored]);
+    assert.equal(summary.requestErrorRate, 0);
     const report: EvaluationReport = {
       schemaVersion: 1,
       runId: "test-run",

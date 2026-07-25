@@ -1,4 +1,6 @@
 export const SCENE_ANALYSIS_VERSION = "scene-analysis-v2" as const;
+export const SCENE_TEXT_ITEM_MAX_LENGTH = 40;
+export const SCENE_EVIDENCE_ITEM_MAX_LENGTH = 120;
 export const MOOD_CATEGORIES = [
   "阳光青春",
   "温柔治愈",

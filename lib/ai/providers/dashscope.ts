@@ -1,6 +1,8 @@
 import {
   MOOD_CATEGORIES,
   SCENE_ANALYSIS_VERSION,
+  SCENE_EVIDENCE_ITEM_MAX_LENGTH,
+  SCENE_TEXT_ITEM_MAX_LENGTH,
 } from "../types.ts";
 import type {
   AiProviders,
@@ -19,7 +21,7 @@ const EVENT_PATTERN = /^[a-z0-9_]{1,40}$/u;
 
 export { SCENE_ANALYSIS_VERSION };
 export const DASHSCOPE_ANALYSIS_PROMPT_VERSION =
-  "dashscope-scene-analysis-prompt-v3";
+  "dashscope-scene-analysis-prompt-v6";
 
 export class AiProviderError extends Error {
   readonly status?: number;
@@ -104,8 +106,16 @@ function textField(
   field: string,
   maximumLength: number,
 ) {
-  if (typeof value !== "string" || !value.trim() || value.trim().length > maximumLength) {
-    throw new AiProviderError(`视觉分析返回了无效字段：${field}`);
+  if (typeof value !== "string") {
+    throw new AiProviderError(`视觉分析字段应为字符串：${field}`);
+  }
+  if (!value.trim()) {
+    throw new AiProviderError(`视觉分析字段不能为空：${field}`);
+  }
+  if (value.trim().length > maximumLength) {
+    throw new AiProviderError(
+      `视觉分析字段过长：${field}=${value.trim().length}，上限 ${maximumLength}`,
+    );
   }
   return value.trim();
 }
@@ -115,16 +125,18 @@ function textList(
   field: string,
   minimumLength: number,
   maximumLength: number,
+  maximumItemLength = SCENE_TEXT_ITEM_MAX_LENGTH,
 ) {
-  if (
-    !Array.isArray(value) ||
-    value.length < minimumLength ||
-    value.length > maximumLength
-  ) {
-    throw new AiProviderError(`视觉分析返回了无效字段：${field}`);
+  if (!Array.isArray(value)) {
+    throw new AiProviderError(`视觉分析字段应为数组：${field}`);
+  }
+  if (value.length < minimumLength || value.length > maximumLength) {
+    throw new AiProviderError(
+      `视觉分析数组数量越界：${field}=${value.length}，要求 ${minimumLength}-${maximumLength}`,
+    );
   }
   const parsed = value.map((item, index) =>
-    textField(item, `${field}[${index}]`, 24)
+    textField(item, `${field}[${index}]`, maximumItemLength)
   );
   if (new Set(parsed).size !== parsed.length) {
     throw new AiProviderError(`视觉分析返回了重复字段：${field}`);
@@ -142,6 +154,27 @@ function moodScore(value: unknown, field: string) {
     throw new AiProviderError(`视觉分析返回了无效字段：${field}`);
   }
   return value;
+}
+
+function normalizeProviderAnalysisShape(value: unknown) {
+  const item = record(value);
+  if (!item) return value;
+  const semantics = record(item.semantics);
+  if (semantics) {
+    for (const field of ["subjects", "scene", "objects", "lighting"]) {
+      if (typeof semantics[field] === "string") {
+        semantics[field] = [semantics[field]];
+      }
+    }
+  }
+  const mood = record(item.mood);
+  if (mood && typeof mood.secondary === "string") {
+    mood.secondary = [mood.secondary];
+  }
+  if (typeof item.evidence === "string") {
+    item.evidence = [item.evidence];
+  }
+  return item;
 }
 
 export function parseSceneAnalysis(value: unknown): SceneAnalysis {
@@ -194,14 +227,20 @@ export function parseSceneAnalysis(value: unknown): SceneAnalysis {
       subjects: textList(semantics.subjects, "semantics.subjects", 1, 6),
       scene: textList(semantics.scene, "semantics.scene", 1, 6),
       objects: textList(semantics.objects, "semantics.objects", 0, 8),
-      lighting: textList(semantics.lighting, "semantics.lighting", 1, 6),
+      lighting: textList(semantics.lighting, "semantics.lighting", 0, 6),
     },
     mood: {
       primary: primary as MoodCategory,
       secondary: secondary as MoodCategory[],
       scores,
     },
-    evidence: textList(item.evidence, "evidence", 1, 8),
+    evidence: textList(
+      item.evidence,
+      "evidence",
+      1,
+      8,
+      SCENE_EVIDENCE_ITEM_MAX_LENGTH,
+    ),
   };
 }
 
@@ -217,64 +256,97 @@ export function createDashScopeProviders(
   return {
     analysis: {
       async analyzeImage(image, signal) {
-        const payload = await postJson(
-          analysisUrl,
-          config.dashscopeApiKey,
+        const messages: Array<Record<string, unknown>> = [
           {
-            model: config.analysisModel,
-            messages: [
+            role: "system",
+            content: [{
+              type: "text",
+              text: [
+                `你正在执行 ${SCENE_ANALYSIS_VERSION} 画面分析。`,
+                "只描述图片中可见的信息，禁止猜测人物身份、具体地点、人物关系或不可见故事。",
+                "事件语义与情绪必须分开判断；题材不能直接决定情绪。",
+                "情绪允许多标签，但每个标签都必须有光线、色调、人物状态、动作、构图或环境等可见证据。",
+              ].join(""),
+            }],
+          },
+          {
+            role: "user",
+            content: [
+              { type: "image_url", image_url: { url: dataUri(image) } },
               {
-                role: "system",
-                content: [{
-                  type: "text",
-                  text: [
-                    `你正在执行 ${SCENE_ANALYSIS_VERSION} 画面分析。`,
-                    "只描述图片中可见的信息，禁止猜测人物身份、具体地点、人物关系或不可见故事。",
-                    "事件语义与情绪必须分开判断；题材不能直接决定情绪。",
-                    "情绪允许多标签，但每个标签都必须有光线、色调、人物状态、动作、构图或环境等可见证据。",
-                  ].join(""),
-                }],
-              },
-              {
-                role: "user",
-                content: [
-                  { type: "image_url", image_url: { url: dataUri(image) } },
-                  {
-                    type: "text",
-                    text: [
-                      "只返回严格 JSON，不要 Markdown，也不要增加字段。",
-                      "结构为：",
-                      '{"semantics":{"event":"snake_case英文事件代码，无法确定写unknown","eventLabel":"简短中文事件名，无法确定写无明确事件","subjects":["可见主体"],"scene":["可见场景"],"objects":["关键物体，可为空"],"lighting":["光线和明暗"]},',
-                      '"mood":{"primary":"唯一主情绪","secondary":["0到2个次情绪"],"scores":{"阳光青春":0,"温柔治愈":0,"甜美元气":0,"浪漫松弛":0,"清冷高级":0,"怀旧伤感":0,"酷燃热血":0}},',
-                      '"evidence":["支持语义和情绪判断的可见证据"]}。',
-                      "七类分数相互独立且都为 0 到 1，不要求总和为 1；primary 必须是最高分。",
-                      "阳光青春=明亮朝气、成长伙伴；温柔治愈=温暖安心、陪伴细腻；",
-                      "甜美元气=可爱俏皮、轻快活泼；浪漫松弛=唯美自在、心动自由；",
-                      "清冷高级=克制疏离、简约冷感；怀旧伤感=回忆告别、遗憾孤独；",
-                      "酷燃热血=自信力量、速度激情。",
-                      "例如学士服、校园和毕业合影可支持 graduation_photo/毕业照事件，",
-                      "但主情绪仍须依据实际光线、人物状态和构图在阳光青春、怀旧伤感或酷燃热血等类别中判断。",
-                    ].join(""),
-                  },
-                ],
+                type: "text",
+                text: [
+                  "只返回严格 JSON，不要 Markdown，也不要增加字段。",
+                  "结构为：",
+                  '{"semantics":{"event":"snake_case英文事件代码，无法确定写unknown","eventLabel":"简短中文事件名，无法确定写无明确事件","subjects":["可见主体"],"scene":["可见场景"],"objects":["关键物体，可为空"],"lighting":["可见的光线和明暗，无法可靠判断时可为空"]},',
+                  '"mood":{"primary":"唯一主情绪","secondary":["0到2个次情绪"],"scores":{"阳光青春":0,"温柔治愈":0,"甜美元气":0,"浪漫松弛":0,"清冷高级":0,"怀旧伤感":0,"酷燃热血":0}},',
+                  '"evidence":["支持语义和情绪判断的可见证据"]}。',
+                  "subjects、scene、evidence 至少一项；objects、lighting 可为空；数组元素不得重复；evidence 每项尽量不超过80字。",
+                  "七类分数相互独立且都为 0 到 1，不要求总和为 1；primary 必须是最高分。",
+                  "阳光青春=明亮朝气、成长伙伴；温柔治愈=温暖安心、陪伴细腻；",
+                  "甜美元气=可爱俏皮、轻快活泼；浪漫松弛=唯美自在、心动自由；",
+                  "清冷高级=克制疏离、简约冷感；怀旧伤感=回忆告别、遗憾孤独；",
+                  "酷燃热血=自信力量、速度激情。",
+                  "例如学士服、校园和毕业合影可支持 graduation_photo/毕业照事件，",
+                  "但主情绪仍须依据实际光线、人物状态和构图在阳光青春、怀旧伤感或酷燃热血等类别中判断。",
+                ].join(""),
               },
             ],
-            response_format: { type: "json_object" },
-            temperature: 0,
           },
-          signal,
-        ) as {
-          choices?: Array<{ message?: { content?: string } }>;
+        ];
+        const requestContent = async (
+          requestMessages: Array<Record<string, unknown>>,
+        ) => {
+          const payload = await postJson(
+            analysisUrl,
+            config.dashscopeApiKey,
+            {
+              model: config.analysisModel,
+              messages: requestMessages,
+              response_format: { type: "json_object" },
+              temperature: 0,
+            },
+            signal,
+          ) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const content = payload.choices?.[0]?.message?.content;
+          if (typeof content !== "string") {
+            throw new AiProviderError("视觉分析响应缺少内容");
+          }
+          return content;
         };
-        const text = payload.choices?.[0]?.message?.content;
-        if (typeof text !== "string") {
-          throw new AiProviderError("视觉分析响应缺少内容");
-        }
+        const parseContent = (content: string) => {
+          try {
+            return parseSceneAnalysis(
+              normalizeProviderAnalysisShape(JSON.parse(content)),
+            );
+          } catch (error) {
+            if (error instanceof AiProviderError) throw error;
+            throw new AiProviderError("视觉分析返回的 JSON 无法解析");
+          }
+        };
+
+        const text = await requestContent(messages);
         try {
-          return parseSceneAnalysis(JSON.parse(text));
+          return parseContent(text);
         } catch (error) {
-          if (error instanceof AiProviderError) throw error;
-          throw new AiProviderError("视觉分析返回的 JSON 无法解析");
+          const issue = error instanceof Error ? error.message : "结构校验失败";
+          const repaired = await requestContent([
+            ...messages,
+            {
+              role: "assistant",
+              content: [{ type: "text", text }],
+            },
+            {
+              role: "user",
+              content: [{
+                type: "text",
+                text: `上一份 JSON 未通过校验：${issue}。只修正 JSON 结构和字段类型，保留原有可见画面判断；严格按最初结构重新输出，不要解释。`,
+              }],
+            },
+          ]);
+          return parseContent(repaired);
         }
       },
     },

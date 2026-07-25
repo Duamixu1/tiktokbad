@@ -128,6 +128,7 @@ function metricRows(metrics: AggregateMetrics) {
     ["重复 Top 1 一致率", percentage(metrics.repeatTop1AgreementRate)],
     ["重复 Top 5 Jaccard", percentage(metrics.repeatTop5Jaccard)],
     ["平均延迟", milliseconds(metrics.averageLatencyMs)],
+    ["请求错误率", percentage(metrics.requestErrorRate)],
   ];
 }
 

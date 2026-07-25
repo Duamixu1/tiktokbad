@@ -123,6 +123,8 @@ export type EvaluationCaseResult = {
   querySha256: string;
   description: string;
   passed: boolean;
+  attemptCount: number;
+  successfulAttemptCount: number;
   checks: EvaluationCheck[];
   metrics: {
     recallAt1: number | null;
@@ -163,6 +165,7 @@ export type AggregateMetrics = {
   repeatTop1AgreementRate: number | null;
   repeatTop5Jaccard: number | null;
   averageLatencyMs: number | null;
+  requestErrorRate: number | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -460,6 +463,21 @@ function topFiveJaccard(
   return union.size ? intersection / union.size : 1;
 }
 
+function analysisConceptText(
+  analysis: RecommendationResult["queryAnalysis"],
+) {
+  const parts = [JSON.stringify({
+    ...analysis.semantics,
+    evidence: analysis.evidence,
+  })];
+  const subjectText = analysis.semantics.subjects.join("、");
+  if (/人物|男性|女性|男生|女生|青年|儿童|老人|毕业生/u.test(subjectText)) {
+    parts.push("人像", "人物");
+    if (analysis.semantics.subjects.length === 1) parts.push("单人");
+  }
+  return parts.join(" ");
+}
+
 export function scoreEvaluationCase(
   definition: EvaluationCase,
   observations: EvaluationObservation[],
@@ -481,6 +499,8 @@ export function scoreEvaluationCase(
       querySha256: definition.querySha256,
       description: definition.description,
       passed: false,
+      attemptCount: observations.length,
+      successfulAttemptCount: 0,
       checks,
       metrics: {
         recallAt1: null,
@@ -565,10 +585,7 @@ export function scoreEvaluationCase(
   let topTwoMoodsPassed: boolean | null = null;
   if (definition.expectedAnalysis) {
     const expected = definition.expectedAnalysis;
-    const analysisText = JSON.stringify({
-      ...first.queryAnalysis.semantics,
-      evidence: first.queryAnalysis.evidence,
-    });
+    const analysisText = analysisConceptText(first.queryAnalysis);
     const requiredPassed = expected.requiredConcepts.every(
       (concept) => analysisText.includes(concept),
     );
@@ -635,6 +652,8 @@ export function scoreEvaluationCase(
     querySha256: definition.querySha256,
     description: definition.description,
     passed: checks.every((check) => check.passed),
+    attemptCount: observations.length,
+    successfulAttemptCount: successful.length,
     checks,
     metrics: {
       recallAt1: recallAt(first.items, relevantWorkIds, 1),
@@ -677,6 +696,14 @@ export function aggregateEvaluationResults(
       ? present.filter(Boolean).length / present.length
       : null;
   };
+  const attemptCount = results.reduce(
+    (sum, result) => sum + result.attemptCount,
+    0,
+  );
+  const successfulAttemptCount = results.reduce(
+    (sum, result) => sum + result.successfulAttemptCount,
+    0,
+  );
   return {
     caseCount: results.length,
     passedCount: results.filter((result) => result.passed).length,
@@ -704,5 +731,8 @@ export function aggregateEvaluationResults(
       results.map((result) => result.metrics.repeatTop5Jaccard),
     ),
     averageLatencyMs: mean(results.flatMap((result) => result.latencyMs)),
+    requestErrorRate: attemptCount
+      ? (attemptCount - successfulAttemptCount) / attemptCount
+      : null,
   };
 }

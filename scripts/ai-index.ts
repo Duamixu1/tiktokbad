@@ -23,6 +23,7 @@ import type {
   AiIndex,
   IndexedSample,
   IndexedWork,
+  SceneAnalysis,
 } from "../lib/ai/types.ts";
 import { loadLocalEnv } from "./ai-env.ts";
 
@@ -158,14 +159,23 @@ const samples = await mapLimit(sampleEntries, 2, async ({ workId, sample }) => {
   );
   const reuseVector = reusable && cached!.vector.length === config.embeddingDimension;
   const reuseAnalysis = reusable && Boolean(cached!.profile);
-  const [vector, profile] = await Promise.all([
-    reuseVector
-      ? cached!.vector
-      : providers.embedding.embedImage(image).then(unitVector),
-    reuseAnalysis
-      ? cached!.profile
-      : providers.analysis.analyzeImage(image),
-  ]);
+  let vector: number[];
+  let profile: SceneAnalysis;
+  try {
+    [vector, profile] = await Promise.all([
+      reuseVector
+        ? cached!.vector
+        : providers.embedding.embedImage(image).then(unitVector),
+      reuseAnalysis
+        ? cached!.profile
+        : providers.analysis.analyzeImage(image),
+    ]);
+  } catch (error) {
+    throw new Error(
+      `${sample.sampleId} 索引失败：${error instanceof Error ? error.message : "未知错误"}`,
+      { cause: error },
+    );
+  }
   if (reuseVector) reusedVectors += 1;
   if (reuseAnalysis) reusedAnalyses += 1;
   const indexedSample = {

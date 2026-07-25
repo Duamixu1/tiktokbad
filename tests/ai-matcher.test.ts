@@ -4,7 +4,11 @@ import test from "node:test";
 import { getAiConfig, AiConfigError } from "../lib/ai/config.ts";
 import { validateAiIndex } from "../lib/ai/index-store.ts";
 import { matchRecommendations } from "../lib/ai/matcher.ts";
-import { parseSceneAnalysis, AiProviderError } from "../lib/ai/providers/dashscope.ts";
+import {
+  createDashScopeProviders,
+  parseSceneAnalysis,
+  AiProviderError,
+} from "../lib/ai/providers/dashscope.ts";
 import type {
   AiIndex,
   AiProviders,
@@ -139,7 +143,7 @@ const index: AiIndex = {
   generatedAt: "index-time",
   analysisModel: "analysis",
   analysisSchemaVersion: "scene-analysis-v2",
-  analysisPromptVersion: "dashscope-scene-analysis-prompt-v3",
+  analysisPromptVersion: "dashscope-scene-analysis-prompt-v6",
   embeddingModel: "embedding",
   dimension: 2,
   samples: [
@@ -302,6 +306,33 @@ test("rejects unknown library works before provider calls", async () => {
   );
 });
 
+test("waits for both initial provider calls before reporting a failure", async () => {
+  const providers = mockProviders();
+  let embeddingFinished = false;
+  providers.analysis.analyzeImage = async () => {
+    throw new AiProviderError("analysis failed");
+  };
+  providers.embedding.embedImage = async () => {
+    await Promise.resolve();
+    embeddingFinished = true;
+    return [1, 0];
+  };
+
+  await assert.rejects(
+    () =>
+      matchRecommendations({
+        query,
+        libraryWorkIds: ["work-001"],
+        catalog,
+        index,
+        providers,
+        loadAsset: async () => query,
+      }),
+    /analysis failed/,
+  );
+  assert.equal(embeddingFinished, true);
+});
+
 test("returns all 43 works and reranks them in four-work batches", async () => {
   const works: MediaCatalog["works"] = Array.from({ length: 43 }, (_, indexPosition) => {
     const number = String(indexPosition + 1).padStart(3, "0");
@@ -383,6 +414,30 @@ test("validates provider configuration and structured scene output", () => {
     parseSceneAnalysis(analysis).mood.primary,
     "温柔治愈",
   );
+  assert.deepEqual(
+    parseSceneAnalysis({
+      ...analysis,
+      semantics: { ...analysis.semantics, lighting: [] },
+    }).semantics.lighting,
+    [],
+  );
+  assert.deepEqual(
+    parseSceneAnalysis({
+      ...analysis,
+      semantics: {
+        ...analysis.semantics,
+        lighting: ["光".repeat(25)],
+      },
+    }).semantics.lighting,
+    ["光".repeat(25)],
+  );
+  assert.deepEqual(
+    parseSceneAnalysis({
+      ...analysis,
+      evidence: ["证".repeat(80)],
+    }).evidence,
+    ["证".repeat(80)],
+  );
   const missingEvidence = {
     semantics: analysis.semantics,
     mood: analysis.mood,
@@ -425,6 +480,43 @@ test("validates provider configuration and structured scene output", () => {
     }),
     AiProviderError,
   );
+});
+
+test("repairs one structurally invalid provider response without exposing it", async () => {
+  const config = getAiConfig({
+    DASHSCOPE_API_KEY: "test-key",
+    AI_ANALYSIS_MODEL: "analysis",
+    AI_EMBEDDING_MODEL: "embedding",
+    AI_EMBEDDING_DIMENSION: "2",
+    AI_RERANK_MODEL: "rerank",
+  });
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    const content = calls === 1
+      ? JSON.stringify({
+        semantics: analysis.semantics,
+        mood: analysis.mood,
+      })
+      : JSON.stringify({
+        ...analysis,
+        semantics: { ...analysis.semantics, lighting: "柔光" },
+      });
+    return new Response(JSON.stringify({
+      choices: [{ message: { content } }],
+    }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  try {
+    const repaired = await createDashScopeProviders(config).analysis.analyzeImage(query);
+    assert.equal(calls, 2);
+    assert.deepEqual(repaired, analysis);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("accepts the corrected photo 2 expected-analysis fixture", () => {

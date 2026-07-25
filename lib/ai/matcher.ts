@@ -170,10 +170,14 @@ export async function matchRecommendations(options: {
     throw new AiMatchError("音乐馆暂无收藏作品");
   }
 
-  const [analysis, rawQueryVector] = await Promise.all([
+  const [analysisResult, vectorResult] = await Promise.allSettled([
     providers.analysis.analyzeImage(query, signal),
     providers.embedding.embedImage(query, signal),
   ]);
+  if (analysisResult.status === "rejected") throw analysisResult.reason;
+  if (vectorResult.status === "rejected") throw vectorResult.reason;
+  const analysis = analysisResult.value;
+  const rawQueryVector = vectorResult.value;
   if (rawQueryVector.length !== index.dimension) {
     throw new AiMatchError("查询向量维度与本地索引不一致");
   }

@@ -6,6 +6,8 @@ import type { AiConfig } from "./config.ts";
 import {
   MOOD_CATEGORIES,
   SCENE_ANALYSIS_VERSION,
+  SCENE_EVIDENCE_ITEM_MAX_LENGTH,
+  SCENE_TEXT_ITEM_MAX_LENGTH,
 } from "./types.ts";
 import { DASHSCOPE_ANALYSIS_PROMPT_VERSION } from "./providers/dashscope.ts";
 import type {
@@ -119,6 +121,7 @@ function validTextList(
   value: unknown,
   minimumLength: number,
   maximumLength: number,
+  maximumItemLength = SCENE_TEXT_ITEM_MAX_LENGTH,
 ) {
   return (
     Array.isArray(value) &&
@@ -128,7 +131,7 @@ function validTextList(
       (item) =>
         typeof item === "string" &&
         Boolean(item.trim()) &&
-        item.trim().length <= 24,
+        item.trim().length <= maximumItemLength,
     ) &&
     new Set(value.map((item) => item.trim())).size === value.length
   );
@@ -147,7 +150,7 @@ function validProfile(profile: SceneAnalysis) {
     !validTextList(semantics.subjects, 1, 6) ||
     !validTextList(semantics.scene, 1, 6) ||
     !validTextList(semantics.objects, 0, 8) ||
-    !validTextList(semantics.lighting, 1, 6) ||
+    !validTextList(semantics.lighting, 0, 6) ||
     !categoryNames.includes(mood.primary) ||
     !validTextList(mood.secondary, 0, 2) ||
     mood.secondary.includes(mood.primary) ||
@@ -162,7 +165,7 @@ function validProfile(profile: SceneAnalysis) {
         scores[category] >= 0 &&
         scores[category] <= 1,
     ) ||
-    !validTextList(evidence, 1, 8)
+    !validTextList(evidence, 1, 8, SCENE_EVIDENCE_ITEM_MAX_LENGTH)
   ) {
     return false;
   }
