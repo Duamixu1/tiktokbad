@@ -333,7 +333,7 @@ test("waits for both initial provider calls before reporting a failure", async (
   assert.equal(embeddingFinished, true);
 });
 
-test("reranks all fixed 43 works and 47 samples in one request", async () => {
+test("reranks all fixed 43 works and 49 samples in one request", async () => {
   const works: MediaCatalog["works"] = Array.from({ length: 43 }, (_, indexPosition) => {
     const number = String(indexPosition + 1).padStart(3, "0");
     const primary = {
@@ -348,10 +348,10 @@ test("reranks all fixed 43 works and 47 samples in one request", async () => {
       workId: `work-${number}`,
       cover: { assetPath: `cover-${number}.jpg`, url: `/cover-${number}.jpg` },
       analysis: {
-        contentType: indexPosition < 4 ? "multi_image" as const : "single_image" as const,
+        contentType: indexPosition < 6 ? "multi_image" as const : "single_image" as const,
         samplingConfigHash: `sampling-${number}`,
         fallback: false,
-        samples: indexPosition < 4
+        samples: indexPosition < 6
           ? [
             primary,
             {
@@ -417,7 +417,7 @@ test("reranks all fixed 43 works and 47 samples in one request", async () => {
   });
 
   assert.equal(result.returnedCount, 43);
-  assert.deepEqual(batchSizes, [47]);
+  assert.deepEqual(batchSizes, [49]);
 });
 
 test("validates provider configuration and structured scene output", () => {

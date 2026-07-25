@@ -1,7 +1,7 @@
 {
   "version": 2,
   "works": [
-    { "number": 1, "author": "灿", "caption": "在卖掉、坏掉的过去，那哀悼的风，吹过时间的一切结束后。#infj", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 15.023, "role": "primary" }] } },
+    { "number": 1, "author": "冉鲸鱼", "caption": "音乐一响，夏天登场。#海边", "analysis": { "contentType": "video_style", "samples": [{ "source": "video", "timestampSeconds": 1.203, "role": "primary" }, { "source": "video", "timestampSeconds": 13.012, "role": "supporting" }, { "source": "video", "timestampSeconds": 20.885, "role": "supporting" }] } },
     { "number": 2, "author": "猪已卖完", "caption": "这一刻会记很久 #釜山街头 #夜晚的韩国街道", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 13.026, "role": "primary" }] } },
     { "number": 3, "author": "Bunny2oneKiss7", "caption": "好不公平，为什么每次都是我想你呀", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 13.026, "role": "primary" }] } },
     { "number": 4, "author": "一夏", "caption": "好多话，好多事，我都不想说，因为我知道言一出泪必落……", "analysis": { "contentType": "single_image", "samples": [{ "source": "video", "timestampSeconds": 15.023, "role": "primary" }] } },
