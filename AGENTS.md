@@ -35,6 +35,7 @@ git diff --check
 
 ```bash
 npm run ai:index
+npm run demo:check
 npm run ai:smoke
 ```
 
