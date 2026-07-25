@@ -39,7 +39,7 @@ git diff --check
 
 `npm run ai:eval` 使用版本化金标准运行同帧、留出帧、鲁棒性、人工照片和无关图评测，在 `artifacts/ai-evaluation/<run-id>/` 原子生成 HTML、JSON、CSV 报告。它默认运行全部套件，也可用 `npm run ai:eval -- --suite=human` 只运行人工照片；中途出现 Provider 错误时，用新的 `--run-id` 配合 `--resume-from=<旧 run-id>` 可复用旧报告中已成功的用例，只补跑失败部分。真实评测都会调用 API 并可能产生较多费用。
 
-`npm run ai:smoke` 是 CLI 端到端在线检查；它会把第一篇作品的权威样本原帧作为查询图，在全部 43 篇作品中执行一次完整推荐，并要求原作品 Top 1、视觉分 100、综合分不低于 95。图片精排复用 `qwen3-vl-flash` 对当前全部候选样本做一次多图评分，不再调用付费的 `qwen3-vl-rerank` 专用接口。`ai:index`、`ai:eval`、`ai:smoke` 和运行中的推荐接口都会消耗第三方 AI API 配额；免费额度有有效期和用量上限。
+`npm run ai:smoke` 是 CLI 端到端在线检查；它默认把第一篇作品的权威样本原帧作为查询图，在全部 43 篇作品中执行一次完整推荐。`npm run ai:smoke -- --representative` 会进一步检查 7 个固定代表样本，覆盖 supporting 帧、work-015 人像/风景双图、运动、毕业与江南园林画面。每个用例都要求原作品 Top 1、视觉分 100、综合分不低于 95。图片精排复用 `qwen3-vl-flash` 对当前全部候选样本做一次多图评分，不再调用付费的 `qwen3-vl-rerank` 专用接口。`ai:index`、`ai:eval`、`ai:smoke` 和运行中的推荐接口都会消耗第三方 AI API 配额；免费额度有有效期和用量上限。
 
 ## 项目结构
 
