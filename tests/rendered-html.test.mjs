@@ -141,19 +141,3 @@ test("uses native Next.js scripts without legacy deployment runtimes", async () 
     await assert.rejects(access(new URL(legacyPath, import.meta.url)));
   }
 });
-
-test("pins the production rerank model independently of stale server config", async () => {
-  const deploy = await readFile(
-    new URL("../scripts/deploy-server.sh", import.meta.url),
-    "utf8",
-  );
-
-  assert.match(
-    deploy,
-    /AI_RERANK_MODEL="\$\{AI_RERANK_MODEL:-qwen3-vl-flash\}"/,
-  );
-  assert.equal(
-    deploy.split('--env "AI_RERANK_MODEL=$AI_RERANK_MODEL"').length - 1,
-    5,
-  );
-});

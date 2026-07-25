@@ -56,9 +56,7 @@ SSH 用户必须能执行 Docker，并可写入以下目录：
 `.env.local` 只保存在服务器，权限应为 `600`，不通过 Actions 上传。至少包含
 `DASHSCOPE_API_KEY`、Provider、模型、维度和 `AI_INDEX_PATH`。运行时索引固定挂载到
 `/app/data/ai-index`。媒体目录固定挂载到 `/app/public/media`，部署前必须存在
-`/opt/douyin-music-helper-data/media/catalog/catalog.json`。部署脚本会把
-`AI_RERANK_MODEL` 强制覆盖为比赛冻结的 `qwen3-vl-flash`，避免服务器遗留配置启用
-已停用的付费精排模型。
+`/opt/douyin-music-helper-data/media/catalog/catalog.json`。
 
 ## 手动发布与回滚
 
