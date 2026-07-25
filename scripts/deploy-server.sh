@@ -126,6 +126,9 @@ docker run --rm \
   --volume "$index_dir:/app/data/ai-index" \
   "$image_tag" npm run ai:index
 
+find "$index_dir" -type d -exec chmod 755 {} +
+find "$index_dir" -type f -exec chmod 644 {} +
+
 docker run --rm \
   --env-file "$ENV_FILE" \
   --volume "$index_dir:/app/data/ai-index:ro" \
