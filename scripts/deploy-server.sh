@@ -6,6 +6,7 @@ APP_NAME="${APP_NAME:-douyin-music-helper}"
 DEPLOY_SHA="${DEPLOY_SHA:?DEPLOY_SHA is required}"
 DEPLOY_DOMAIN="${DEPLOY_DOMAIN:-douyin.sxlx.tech}"
 DEPLOY_AI_SMOKE="${DEPLOY_AI_SMOKE:-0}"
+AI_RERANK_MODEL="${AI_RERANK_MODEL:-qwen3-vl-flash}"
 ARCHIVE_PATH="${ARCHIVE_PATH:?ARCHIVE_PATH is required}"
 CHECKSUM_PATH="${CHECKSUM_PATH:?CHECKSUM_PATH is required}"
 
@@ -128,6 +129,7 @@ fi
 docker run --rm \
   --user 0:0 \
   --env-file "$ENV_FILE" \
+  --env "AI_RERANK_MODEL=$AI_RERANK_MODEL" \
   --volume "$MEDIA_DIR:/app/public/media:ro" \
   --volume "$index_dir:/app/data/ai-index" \
   "$image_tag" npm run ai:index
@@ -137,6 +139,7 @@ find "$index_dir" -type f -exec chmod 644 {} +
 
 docker run --rm \
   --env-file "$ENV_FILE" \
+  --env "AI_RERANK_MODEL=$AI_RERANK_MODEL" \
   --volume "$MEDIA_DIR:/app/public/media:ro" \
   --volume "$index_dir:/app/data/ai-index:ro" \
   "$image_tag" npm run ai:index:check
@@ -144,6 +147,7 @@ docker run --rm \
 if [[ "$DEPLOY_AI_SMOKE" == "1" ]]; then
   docker run --rm \
     --env-file "$ENV_FILE" \
+    --env "AI_RERANK_MODEL=$AI_RERANK_MODEL" \
     --volume "$MEDIA_DIR:/app/public/media:ro" \
     --volume "$index_dir:/app/data/ai-index:ro" \
     "$image_tag" npm run ai:smoke
@@ -155,6 +159,7 @@ docker rm -f "$candidate_name" >/dev/null 2>&1 || true
 docker run --detach \
   --name "$candidate_name" \
   --env-file "$ENV_FILE" \
+  --env "AI_RERANK_MODEL=$AI_RERANK_MODEL" \
   --volume "$MEDIA_DIR:/app/public/media:ro" \
   --volume "$index_dir:/app/data/ai-index:ro" \
   --publish "127.0.0.1:$CANDIDATE_PORT:3000" \
@@ -203,6 +208,7 @@ docker run --detach \
   --restart unless-stopped \
   --name "$APP_NAME" \
   --env-file "$ENV_FILE" \
+  --env "AI_RERANK_MODEL=$AI_RERANK_MODEL" \
   --volume "$MEDIA_DIR:/app/public/media:ro" \
   --volume "$index_dir:/app/data/ai-index:ro" \
   --publish "127.0.0.1:$APP_PORT:3000" \
