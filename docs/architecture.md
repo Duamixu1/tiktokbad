@@ -64,4 +64,11 @@ rerankImages(query, candidates)        // candidate scores
 - 查询照片会发送给所配置的第三方 AI API。第三方的数据保留与合规策略不由本项目控制。
 - 作品的权威分析样本会在离线建索引和在线精排时发送给第三方 API。
 - 正常单元测试全部注入 Provider mock，不访问公网。
-- 只有 `ai:index` 和 `ai:smoke` 使用真实 API 与配额。
+- 离线命令 `ai:index`、`ai:smoke` 和运行时 `/api/recommendations` 都会调用真实 API 并消耗配额。
+
+## 部署边界
+
+- `public/media/catalog/` 已进入 Git，可随普通 Next.js 构建发布。
+- `data/ai-index/index.json` 是被 Git 忽略的本地生成产物；运行时缺少它会返回 `INDEX_NOT_READY`。
+- 完整部署必须通过构建生成、受控构建产物或私有存储下载为运行环境提供索引，具体操作见 [`deployment.md`](deployment.md)。
+- 当前没有 Sites、Vinext、Vite、Cloudflare Worker、Modal 或 FastAPI 运行时依赖。

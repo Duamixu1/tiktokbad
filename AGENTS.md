@@ -17,20 +17,19 @@
 - 不删除“抖音原收藏”和“收藏到音乐馆”中的任意一个，两者是独立状态。
 - 保持 `360–430px` 手机宽度、全面屏安全区和桌面居中预览可用。
 - API Key 只能用于服务端，禁止放入 `NEXT_PUBLIC_*`、客户端代码、日志或响应。
-- 普通测试必须使用 Provider mock，不访问公网；真实调用只放在 `ai:index` 与 `ai:smoke`。
+- 普通测试必须使用 Provider mock，不访问公网；开发脚本中的真实调用只放在 `ai:index` 与 `ai:smoke`，运行时仅由同源推荐路由调用 Provider。
+- `data/ai-index/index.json` 不进入 Git；部署真实推荐前必须明确索引如何进入运行环境，不能把 UI 构建成功当作推荐链路可用。
 
 ## 完成检查
 
 ```bash
-npm run media:check
-npm run ai:index:check
 npm run lint
 npm test
 npm run build
 git diff --check
 ```
 
-涉及真实 AI 时，配置 `.env.local` 后另行执行：
+本机具备原始媒体时追加 `npm run media:check`；已经生成索引时追加 `npm run ai:index:check`。涉及真实 AI 时，配置 `.env.local` 后另行执行：
 
 ```bash
 npm run ai:index

@@ -72,7 +72,7 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 
 - `returnedCount === totalLibraryWorks`，返回当前有效收藏范围内的全部作品。
 - 每个作品只占一个结果；`matchedSampleId` 是最相近的权威分析样本。
-- 按 `matchScore` 降序、`workId` 升序稳定排列。
+- 按未取整综合分降序排列；综合分完全相同时按 `workId` 升序，`matchScore` 是其取整展示值。
 - `breakdown` 三项和 `matchScore` 均为 `0–100` 整数。
 - 综合分为 `35% 视觉 + 50% 精排 + 15% 氛围`；它是产品分，不是统计概率。
 - 最高分低于 60 时 `lowConfidence=true`，但仍返回全部相对接近结果。
@@ -83,13 +83,17 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 
 | HTTP | code | 含义 |
 |---|---|---|
-| 400 | `IMAGE_REQUIRED` / `INVALID_LIBRARY` | 请求字段错误 |
+| 400 | `INVALID_MULTIPART` | 无法解析 multipart 请求 |
+| 400 | `IMAGE_REQUIRED` / `INVALID_SOURCE` | 图片或来源字段错误 |
+| 400 | `LIBRARY_REQUIRED` / `INVALID_LIBRARY` / `LIBRARY_EMPTY` | 音乐馆范围字段错误或为空 |
+| 400 | `UNKNOWN_LIBRARY_WORK` | 请求包含目录中不存在的作品 |
 | 413 | `IMAGE_TOO_LARGE` | 图片超过 2MB |
 | 415 | `UNSUPPORTED_IMAGE` | 图片格式不支持 |
 | 503 | `SERVICE_NOT_CONFIGURED` | 服务端缺少 AI 配置 |
 | 503 | `INDEX_NOT_READY` | 本地索引不存在、过期或配置不匹配 |
 | 502 | `AI_PROVIDER_ERROR` | 第三方 AI API 调用失败 |
 | 422 | `MATCHING_FAILED` | 匹配数据不完整或无法计算 |
+| 500 | `INTERNAL_ERROR` | 未分类的服务端异常 |
 
 ## 隐私说明
 

@@ -26,7 +26,7 @@ npm run dev
 
 `ai:index` 会读取 `public/media/catalog/catalog.json` 中每篇作品的 1～3 个权威分析样本，调用真实图片向量和场景分析 API，并将索引写入被 Git 忽略的 `data/ai-index/index.json`。样本与标注未变化时会复用已有结果；执行中断时保留同目录断点，成功后自动清理；模型、向量维度或采样配置变化时拒绝混用。
 
-普通开发检查不访问公网，也不需要 API Key；其中 `media:check` 只在本机具备原始媒体时执行：
+普通开发检查不访问公网，也不需要 API Key。`media:check` 只在本机具备原始媒体时执行，`ai:index:check` 只在已经生成本地索引时执行：
 
 ```bash
 npm run media:check
@@ -36,7 +36,7 @@ npm run build
 git diff --check
 ```
 
-`npm run ai:smoke` 是唯一面向开发者的真实在线链路检查；它会使用网页压缩后的预设样片和少量馆藏作品执行一次完整推荐。
+`npm run ai:smoke` 是 CLI 端到端在线检查；它会使用网页压缩后的预设样片和少量馆藏作品执行一次完整推荐。`ai:index`、`ai:smoke` 和运行中的推荐接口都会消耗第三方 AI API 配额。
 
 ## 项目结构
 
@@ -46,7 +46,6 @@ app/
   api/recommendations/        同源图片校验与服务端匹配
 lib/
   ai/                         能力拆分的 Provider、索引读取和匹配器
-  media-catalog.ts            媒体目录加载
 scripts/
   prepare-media.mjs           视频转码、权威采样、联系表、封面和音频生成
   ai-index.ts                 增量生成离线向量索引
@@ -56,7 +55,7 @@ media/catalog-source.json     作品信息及权威分析样本配置
 media/contact-sheets/         人工选帧联系表，不提交
 public/media/                 网页视频、封面、分析样本和音频
 data/ai-index/                本地生成的 AI 索引，不提交
-docs/                         架构与 HTTP 契约
+docs/                         架构、HTTP 契约与部署说明
 tests/                        不访问公网的单元和结构测试
 ```
 
@@ -86,6 +85,12 @@ npm run ai:index
 - 照片会被发送给 `.env.local` 中配置的第三方 AI API 进行分析、向量化和精排；第三方如何处理数据以其服务条款为准。
 - 任何 API 或索引失败都会返回明确错误，前端不会伪造推荐结果。
 - 预设照片未来可以缓存真实 API 结果；用户拍摄照片不得进入持久缓存。
+
+## 部署
+
+项目可部署到任何支持 Node.js 和 Next.js Route Handler 的平台。网页优化媒体已经进入 Git，但 AI 索引仍是本地生成且被忽略的产物；仅连接 Git 自动部署时，Feed 可以运行，推荐接口会返回 `INDEX_NOT_READY`。完整部署前必须选择索引随构建生成、作为受控构建产物注入，或从私有存储下载其中一种方案。
+
+环境变量、索引处理和部署检查见 [`docs/deployment.md`](docs/deployment.md)。
 
 ## 两人协作
 
