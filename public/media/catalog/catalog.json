@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "samplingConfigHash": "0e2ba256b2f6c9ca7f9aa916c9291f6658aa88f91102e460077eb6623c73f56a",
+  "samplingConfigHash": "65a3f634eb8cf7e9bb576c06ae52a02fb0cd202f15bc3594637a99c4fdd63055",
   "works": [
     {
       "workId": "work-001",
@@ -1547,19 +1547,19 @@
     {
       "workId": "work-034",
       "order": 34,
-      "author": "@Camile",
-      "caption": "喜欢自己比喜欢这个世界更重要 #07 #ncaa #网球",
+      "author": "@冻梨酥",
+      "caption": "天气蒙蒙 我也萌萌 #萌物 #lolita #弥生美瞳",
       "video": {
         "assetPath": "public/media/catalog/work-034/video.mp4",
         "url": "/media/catalog/work-034/video.mp4",
         "width": 720,
-        "height": 1024,
-        "durationSeconds": 27,
+        "height": 960,
+        "durationSeconds": 30,
         "sourceCrop": {
           "width": 720,
-          "height": 1024,
+          "height": 960,
           "x": 0,
-          "y": 96
+          "y": 0
         }
       },
       "cover": {
@@ -1567,8 +1567,8 @@
         "url": "/media/catalog/work-034/poster.jpg"
       },
       "analysis": {
-        "contentType": "multi_image",
-        "samplingConfigHash": "6a930e21b58284a68b5ffe68faf47b2d0ede7a7f9d284ee80df81a3388cd43d1",
+        "contentType": "video_style",
+        "samplingConfigHash": "6d9c5970224b7ffb24df0e772955e4dae34cbe3edb8ec94e1a531127b1da07cd",
         "fallback": false,
         "samples": [
           {
@@ -1599,9 +1599,9 @@
       },
       "music": {
         "id": "music-034",
-        "title": "Camile的原声",
-        "artist": "Camile",
-        "durationSeconds": 27,
+        "title": "冻梨酥的原声",
+        "artist": "冻梨酥",
+        "durationSeconds": 30,
         "assetPath": "public/media/catalog/work-034/audio.m4a",
         "previewUrl": "/media/catalog/work-034/audio.m4a"
       }
@@ -1615,13 +1615,13 @@
         "assetPath": "public/media/catalog/work-035/video.mp4",
         "url": "/media/catalog/work-035/video.mp4",
         "width": 720,
-        "height": 934,
+        "height": 496,
         "durationSeconds": 24,
         "sourceCrop": {
           "width": 1748,
-          "height": 2266,
+          "height": 1204,
           "x": 96,
-          "y": 256
+          "y": 1318
         }
       },
       "cover": {
@@ -1630,7 +1630,7 @@
       },
       "analysis": {
         "contentType": "single_image",
-        "samplingConfigHash": "f7926c33f23eee123e36e22081216206a43e1a8b2d53cf2396f253252c1ea4ff",
+        "samplingConfigHash": "9a85d5325e131163414f75c6ad61c45d35ea8a2353c2c0e1c14b07e89c6e44b4",
         "fallback": false,
         "samples": [
           {
@@ -1655,19 +1655,19 @@
     {
       "workId": "work-036",
       "order": 36,
-      "author": "@龙龙龙王",
-      "caption": "“在蝉鸣不止的盛夏相遇又分开” #毕业 #转场 #变装 #毕业季 #学士服",
+      "author": "@喵个咪",
+      "caption": "感觉到好炽热 #分享照片 #甜妹 #夏日氧气感照片 #图文伙伴计划2024",
       "video": {
         "assetPath": "public/media/catalog/work-036/video.mp4",
         "url": "/media/catalog/work-036/video.mp4",
         "width": 720,
-        "height": 406,
-        "durationSeconds": 13,
+        "height": 1028,
+        "durationSeconds": 21,
         "sourceCrop": {
-          "width": 1280,
-          "height": 720,
+          "width": 720,
+          "height": 1028,
           "x": 0,
-          "y": 0
+          "y": 92
         }
       },
       "cover": {
@@ -1675,15 +1675,15 @@
         "url": "/media/catalog/work-036/poster.jpg"
       },
       "analysis": {
-        "contentType": "video_style",
-        "samplingConfigHash": "5786edf825a8bd865f97a774b52d2b16d7b1981da67f347a84fa062d58f465ac",
+        "contentType": "multi_image",
+        "samplingConfigHash": "b90eee181cc788eac971025b026b7bb76a0578d02b2bd7c730c4eed28f4d0720",
         "fallback": false,
         "samples": [
           {
             "sampleId": "work-036-sample-01",
             "source": "video",
             "role": "supporting",
-            "timestampSeconds": 2.708,
+            "timestampSeconds": 2.776,
             "assetPath": "public/media/catalog/work-036/analysis/sample-01.jpg",
             "url": "/media/catalog/work-036/analysis/sample-01.jpg"
           },
@@ -1691,7 +1691,7 @@
             "sampleId": "work-036-sample-02",
             "source": "video",
             "role": "primary",
-            "timestampSeconds": 6.857,
+            "timestampSeconds": 9.668,
             "assetPath": "public/media/catalog/work-036/analysis/sample-02.jpg",
             "url": "/media/catalog/work-036/analysis/sample-02.jpg"
           }
@@ -1699,9 +1699,9 @@
       },
       "music": {
         "id": "music-036",
-        "title": "龙龙龙王的原声",
-        "artist": "龙龙龙王",
-        "durationSeconds": 13,
+        "title": "喵个咪的原声",
+        "artist": "喵个咪",
+        "durationSeconds": 21,
         "assetPath": "public/media/catalog/work-036/audio.m4a",
         "previewUrl": "/media/catalog/work-036/audio.m4a"
       }
@@ -2029,5 +2029,5 @@
       }
     }
   ],
-  "generatedAt": "2026-07-25T16:32:51.325Z"
+  "generatedAt": "2026-07-25T18:55:16.138Z"
 }

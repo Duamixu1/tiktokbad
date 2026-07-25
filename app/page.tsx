@@ -48,6 +48,7 @@ type DemoState = {
   likeWorkIds: string[];
   favoriteWorkIds: string[];
   libraryWorkIds: string[];
+  libraryDefaultVersion: number;
   selectedMusicId: string | null;
   isPublished: boolean;
 };
@@ -78,6 +79,7 @@ type SelectedPhoto = {
 };
 
 const STORAGE_KEY = "douyin-music-assistant-demo:v2";
+const LIBRARY_DEFAULT_VERSION = 1;
 const PALETTES = [
   "sunset", "orange", "rain", "dusk", "blue",
   "rose", "green", "coffee", "cloud", "film",
@@ -254,7 +256,8 @@ const platformMusicItems: MusicItem[] = [
 const initialState: DemoState = {
   likeWorkIds: [],
   favoriteWorkIds: [],
-  libraryWorkIds: [],
+  libraryWorkIds: initialWorks.map((work) => work.id),
+  libraryDefaultVersion: LIBRARY_DEFAULT_VERSION,
   selectedMusicId: null,
   isPublished: false,
 };
@@ -1511,7 +1514,19 @@ export default function Home() {
     const restoreTimer = window.setTimeout(() => {
       try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
-        if (saved) setState({ ...initialState, ...JSON.parse(saved) });
+        if (saved) {
+          const savedState = JSON.parse(saved) as Partial<DemoState>;
+          const libraryWorkIds = savedState.libraryDefaultVersion === LIBRARY_DEFAULT_VERSION
+            && Array.isArray(savedState.libraryWorkIds)
+            ? savedState.libraryWorkIds
+            : initialState.libraryWorkIds;
+          setState({
+            ...initialState,
+            ...savedState,
+            libraryWorkIds,
+            libraryDefaultVersion: LIBRARY_DEFAULT_VERSION,
+          });
+        }
       } catch {
         // A blocked storage API should not interrupt the demo.
       } finally {

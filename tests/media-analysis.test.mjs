@@ -25,6 +25,25 @@ test("uses one to three explicit analysis samples for every current work", async
       assert.ok(work.analysis.samples.length >= 2);
     }
   }
+
+  assert.deepEqual(
+    source.works.find((work) => work.number === 35).contentCrop,
+    { width: 1748, height: 1204, x: 96, y: 1318 },
+  );
+  assert.deepEqual(
+    source.works
+      .filter((work) => work.number === 34 || work.number === 36)
+      .map(({ number, author, analysis }) => ({
+        number,
+        author,
+        contentType: analysis.contentType,
+        sampleCount: analysis.samples.length,
+      })),
+    [
+      { number: 34, author: "冻梨酥", contentType: "video_style", sampleCount: 3 },
+      { number: 36, author: "喵个咪", contentType: "multi_image", sampleCount: 2 },
+    ],
+  );
 });
 
 test("generated catalog uses authoritative samples and sampling hashes", async () => {
@@ -52,6 +71,10 @@ test("generated catalog uses authoritative samples and sampling hashes", async (
     assert.equal("frames" in work, false);
   }
   assert.equal(sampleIds.size, 49);
+  assert.deepEqual(
+    catalog.works.find((work) => work.workId === "work-035").video.sourceCrop,
+    { width: 1748, height: 1204, x: 96, y: 1318 },
+  );
 });
 
 test("media tooling exposes fallback sampling and contact sheets", async () => {
@@ -67,6 +90,7 @@ test("media tooling exposes fallback sampling and contact sheets", async () => {
   assert.match(script, /samplingConfigHash/);
   assert.match(script, /cropdetect=limit=20/);
   assert.match(script, /drawbox=x=0:y=0/);
+  assert.match(script, /source\.contentCrop/);
   assert.match(script, /sourceCrop:\s*contentCrop/);
   assert.match(script, /--contact-sheets/);
   assert.match(script, /artifacts", "media-analysis/);

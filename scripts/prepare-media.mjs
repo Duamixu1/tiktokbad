@@ -191,6 +191,34 @@ function detectContentCrop(input, videoStream, duration) {
   return detected;
 }
 
+function resolveContentCrop(source, input, videoStream, duration) {
+  if (source.contentCrop === undefined) {
+    return detectContentCrop(input, videoStream, duration);
+  }
+
+  const crop = source.contentCrop;
+  const fields = ["width", "height", "x", "y"];
+  if (
+    crop === null ||
+    typeof crop !== "object" ||
+    fields.some((field) => !Number.isInteger(crop[field])) ||
+    crop.width <= 0 ||
+    crop.height <= 0 ||
+    crop.x < 0 ||
+    crop.y < 0 ||
+    crop.x + crop.width > videoStream.width ||
+    crop.y + crop.height > videoStream.height
+  ) {
+    fail(`${source.number} 号作品的 contentCrop 超出视频画幅或包含无效值`);
+  }
+  return {
+    width: crop.width,
+    height: crop.height,
+    x: crop.x,
+    y: crop.y,
+  };
+}
+
 function videoFilter(contentCrop) {
   const crop = `crop=${contentCrop.width}:${contentCrop.height}:${contentCrop.x}:${contentCrop.y}`;
   return `${crop},scale='min(720,iw)':-2`;
@@ -385,7 +413,7 @@ async function processWork(source, sourceHash, previousState, totalWorks) {
   if (!videoStream) fail(`${number}.mp4 不包含视频轨道`);
   if (!audioStream) fail(`${number}.mp4 不包含音频轨道`);
   const duration = seconds(inputProbe.format?.duration);
-  const contentCrop = detectContentCrop(input, videoStream, duration);
+  const contentCrop = resolveContentCrop(source, input, videoStream, duration);
   const analysis = await resolveAnalysis(source, duration, contentCrop);
   const videoFiles = [
     path.join(workDir, "video.mp4"),
@@ -534,7 +562,7 @@ async function generateContactSheet(work) {
   const inputProbe = probe(input);
   const duration = seconds(inputProbe.format?.duration);
   const videoStream = inputProbe.streams.find((stream) => stream.codec_type === "video");
-  const contentCrop = detectContentCrop(input, videoStream, duration);
+  const contentCrop = resolveContentCrop(work, input, videoStream, duration);
   const workId = formatWorkId(work.number);
   const sheetDir = path.join(contactSheetRoot, workId);
   await rm(sheetDir, { recursive: true, force: true });

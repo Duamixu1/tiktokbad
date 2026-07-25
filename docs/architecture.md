@@ -13,7 +13,7 @@ Next Route Handler
 ```
 
 - `app/page.tsx` 在 Feed、个人页、音乐馆、相机、发布确认和成功页之间切换。
-- 原收藏、音乐馆收藏、选中音乐及发布结果写入 `localStorage`；两类收藏相互独立。
+- 原收藏、音乐馆收藏、选中音乐及发布结果写入 `localStorage`；两类收藏相互独立。43 条作品首次打开时默认全部已入馆，用户之后仍可单独移除。
 - 浏览器拍摄或选择样片后，经 Canvas 压缩和重编码，最长边 1280px、JPEG 质量 0.85。
 - `app/api/recommendations/route.ts` 校验文件和馆藏范围，并在服务端直接执行匹配。
 - API Key 只由服务端读取，不使用 `NEXT_PUBLIC_*`，不进入客户端 bundle、日志或响应。

@@ -68,4 +68,4 @@ npm run ai:index:check
 - 首页 43 条视频、封面和音轨均可读取。
 - 服务端环境中不存在 `NEXT_PUBLIC_DASHSCOPE_API_KEY`。
 - `POST /api/recommendations` 不返回 `SERVICE_NOT_CONFIGURED` 或 `INDEX_NOT_READY`。
-- 完成“收藏到音乐馆 → 拍照/样片 → 推荐 → 选择音乐 → 发布成功”流程。
+- 确认 43 条作品默认全部已入馆，再完成“拍照/样片 → 推荐 → 选择音乐 → 发布成功”流程。

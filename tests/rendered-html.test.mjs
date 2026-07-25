@@ -22,6 +22,8 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(page, /likeWorkIds:\s*string\[\]/);
   assert.match(page, /favoriteWorkIds:\s*string\[\]/);
   assert.match(page, /libraryWorkIds:\s*string\[\]/);
+  assert.match(page, /libraryWorkIds:\s*initialWorks\.map\(\(work\) => work\.id\)/);
+  assert.match(page, /savedState\.libraryDefaultVersion === LIBRARY_DEFAULT_VERSION/);
   assert.match(page, /aria-label=\{isLiked \? "取消点赞" : "点赞"\}/);
   assert.match(page, /aria-label=\{isFavorited \? "取消收藏作品" : "收藏作品"\}/);
   assert.match(page, /aria-label=\{isCollected \? "取消收藏到音乐馆" : "收藏到音乐馆"\}/);
