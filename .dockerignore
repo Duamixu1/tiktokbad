@@ -1,0 +1,15 @@
+.git
+.github
+.next
+node_modules
+data
+media/contact-sheets
+outputs
+work
+.env
+.env.*
+!.env.example
+._*
+**/._*
+*.log
+*.pem
