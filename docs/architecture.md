@@ -29,7 +29,7 @@ embedImage(image)                      // number[]
 rerankImages(query, candidates)        // candidate scores
 ```
 
-目前三个能力均由 `providers/dashscope.ts` 实现，使用原生 `fetch`。比赛版本已冻结为分析/精排使用 `qwen3-vl-flash`、向量使用 `qwen3-vl-embedding`，不再安排其他 Provider、付费专用 rerank 或视频直读选型；三个能力边界继续保留，便于独立测试和失败归因。
+目前三个能力均由 `providers/dashscope.ts` 实现，使用原生 `fetch`。比赛版本已冻结为分析/精排使用 `qwen3-vl-flash`、向量使用 `qwen3-vl-embedding`，同时冻结 `scene-analysis-v2`、提示词 v6、1024 维索引、35/50/15 公式和 60 分低置信度阈值。没有新增独立人工标注时不再调权，也不再安排其他 Provider、付费专用 rerank 或视频直读选型；三个能力边界继续保留，便于独立测试和失败归因。
 
 ## 媒体与离线索引
 
@@ -79,5 +79,6 @@ rerankImages(query, candidates)        // candidate scores
 
 - `public/media/catalog/` 已进入 Git，可随普通 Next.js 构建发布。
 - `data/ai-index/index.json` 是被 Git 忽略的本地生成产物；运行时缺少它会返回 `INDEX_NOT_READY`。
-- 完整部署必须通过构建生成、受控构建产物或私有存储下载为运行环境提供索引，具体操作见 [`deployment.md`](deployment.md)。
+- 比赛现场使用本机生产模式，由维护者安全复制已经通过阶段 4 验证的索引和服务端环境变量；`npm run demo:check` 在启动前验证固定模型、43 篇媒体、49 个索引样本和运行时文件。
+- 远程 Node.js 主机沿用同一份受控索引注入，不临时生成未经评测的新索引；具体操作见 [`deployment.md`](deployment.md)。
 - 当前没有 Sites、Vinext、Vite、Cloudflare Worker、Modal 或 FastAPI 运行时依赖。

@@ -13,7 +13,7 @@ npm install
 cp .env.example .env.local
 ```
 
-仓库已包含网页播放所需的优化媒体。媒体管线会遮蔽下载视频左上角与右下角的抖音水印区域，检测真实画面边界后再裁剪转码，避免水印让主体缩成小块。只有拿到共享的原始 `video/`、`name/`、`photo/` 素材并需要重新转码或选帧时，才运行 `npm run media:prepare`。
+仓库已包含网页播放所需的优化媒体和 3 张固定演示照片。媒体管线会遮蔽下载视频左上角与右下角的抖音水印区域，检测真实画面边界后再裁剪转码，避免水印让主体缩成小块。只有拿到共享的原始 `video/`、`name/` 素材并需要重新转码或选帧时，才运行 `npm run media:prepare`。
 
 在 `.env.local` 中填写 `DASHSCOPE_API_KEY`，然后生成本地向量索引：
 
@@ -55,18 +55,20 @@ scripts/
   ai-index-check.ts           校验索引与媒体是否一致
   ai-eval.ts                  运行版本化真实 AI 评测并生成报告
   ai-smoke.ts                 真实托管 API 冒烟测试
+  demo-check.ts               赛前检查服务端配置、索引和运行时媒体
 data/ai-evaluation/           人工金标准与评测集配置
 media/catalog-source.json     作品信息及权威分析样本配置
 media/contact-sheets/         人工选帧联系表，不提交
 artifacts/media-analysis/     可检查的媒体分析报告，不提交
 artifacts/ai-evaluation/      可检查的 AI 排名与指标报告，不提交
 public/media/                 网页视频、封面、分析样本和音频
+public/media/presets/         3 张固定演示照片和相机背景素材
 data/ai-index/                本地生成的 AI 索引，不提交
 docs/                         架构、HTTP 契约与部署说明
 tests/                        不访问公网的单元和结构测试
 ```
 
-原始 `video/`、`name/`、`photo/` 保留在本机或团队共享盘，不进入普通 Git 历史；体积较小的网页优化媒体位于 `public/media/catalog/` 并随代码提交，使新成员克隆后可直接浏览 Feed。媒体处理与 AI 索引仍是两条独立的增量流程。
+原始 `video/`、`name/` 保留在本机或团队共享盘，不进入普通 Git 历史；固定演示照片位于 `public/media/presets/photo-1.jpg`～`photo-3.jpg`，网页优化媒体位于 `public/media/catalog/`，两者均随代码提交，使新成员克隆后可直接演示完整流程。媒体处理与 AI 索引仍是两条独立的增量流程。
 
 ## 标注分析样本
 
@@ -96,7 +98,7 @@ npm run ai:index
 
 ## 部署
 
-项目可部署到任何支持 Node.js 和 Next.js Route Handler 的平台。网页优化媒体已经进入 Git，但 AI 索引仍是本地生成且被忽略的产物；仅连接 Git 自动部署时，Feed 可以运行，推荐接口会返回 `INDEX_NOT_READY`。完整部署前必须选择索引随构建生成、作为受控构建产物注入，或从私有存储下载其中一种方案。
+比赛现场使用本机生产模式：将阶段 4 已验证的 `data/ai-index/index.json` 和 `.env.local` 安全复制到演示机，不提交到 Git；启动前依次运行 `npm ci`、`npm run demo:check`、`npm run build` 和 `npm run start`。仅连接 Git 自动部署时，Feed 可以运行，但推荐接口会返回 `INDEX_NOT_READY`。
 
 环境变量、索引处理和部署检查见 [`docs/deployment.md`](docs/deployment.md)。
 

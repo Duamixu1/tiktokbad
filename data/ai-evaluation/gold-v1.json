@@ -12,7 +12,7 @@
   "humanQueries": [
     {
       "id": "human-photo-001",
-      "sourcePath": "photo/1.jpg",
+      "sourcePath": "public/media/presets/photo-1.jpg",
       "description": "雨天窗边单人照，安静、忧郁、略带清冷感",
       "expectedAnalysis": {
         "requiredConcepts": ["人像"],
@@ -54,7 +54,7 @@
     },
     {
       "id": "human-photo-002",
-      "sourcePath": "photo/2.jpg",
+      "sourcePath": "public/media/presets/photo-2.jpg",
       "description": "单人毕业照，目光坚定、热血、自信，整体向上",
       "expectedAnalysis": {
         "requiredConcepts": ["毕业", "单人"],
@@ -96,7 +96,7 @@
     },
     {
       "id": "human-photo-003",
-      "sourcePath": "photo/3.jpg",
+      "sourcePath": "public/media/presets/photo-3.jpg",
       "description": "江南园林旅行单人照，温柔、平静、自然",
       "expectedAnalysis": {
         "requiredConcepts": ["人像", "园林"],

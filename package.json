@@ -17,6 +17,7 @@
     "ai:index:check": "node --experimental-strip-types scripts/ai-index-check.ts",
     "ai:eval": "node --experimental-strip-types scripts/ai-eval.ts",
     "ai:smoke": "node --experimental-strip-types scripts/ai-smoke.ts",
+    "demo:check": "node --experimental-strip-types scripts/demo-check.ts",
     "lint": "eslint . --ignore-pattern .next"
   },
   "dependencies": {

@@ -10,7 +10,7 @@ npm run build
 npm run start
 ```
 
-`public/media/catalog/` 已随 Git 提交，普通克隆和构建可以直接展示 43 条视频 Feed。原始 `video/`、`name/`、`photo/` 不参与运行时部署。
+`public/media/catalog/` 和 `public/media/presets/photo-1.jpg`～`photo-3.jpg` 已随 Git 提交，普通克隆和构建可以直接展示 43 条视频 Feed 并使用 3 张固定演示照片。原始 `video/`、`name/` 不参与运行时部署。
 
 ## 服务端环境变量
 
@@ -33,22 +33,33 @@ npm run start
 
 AI 索引是可重建产物，默认被 Git 忽略。只从 Git 自动部署时，网页和 Feed 可以运行，但推荐接口会返回 `INDEX_NOT_READY`。
 
-完整部署必须选择一种索引供应方式：
+比赛现场采用已确定的本机生产模式：由项目维护者将已经通过阶段 4 验证的 `data/ai-index/index.json` 和 `.env.local` 安全复制到演示机，执行赛前检查后启动。它们不进入 Git，也不通过浏览器下载。
 
-1. 在受控构建阶段运行 `npm run ai:index`。
-2. 将验证过的索引作为不公开的构建产物注入。
-3. 在启动阶段从私有对象存储下载到 `AI_INDEX_PATH`。
+```bash
+npm ci
+npm run demo:check
+npm run build
+npm run start
+```
+
+`demo:check` 不访问公网，会确认 Key 只存在于服务端配置、模型和维度符合冻结版本、目录恰有 43 篇作品、索引恰有 49 个样本，并验证视频、封面、音轨、分析样本和预设照片均可读取。它通过后仍需执行一次真实 API 检查，以确认账户和网络状态：
+
+```bash
+npm run ai:smoke -- --representative
+```
+
+如果比赛改为远程 Node.js 主机，使用相同的受控产物注入策略：把同一份已验证索引复制到服务器的 `AI_INDEX_PATH`，把环境变量配置在平台服务端，然后执行相同检查。不要在远程环境重新生成一份未经评测的新索引。
 
 对于无持久磁盘的 Serverless 平台，索引必须被包含在推荐路由的部署产物中或在每个运行实例启动时可读取；不要依赖请求期间写入本地文件。
 
-无论采用哪种方式，部署后都应执行等价于以下命令的检查：
+需要重新生成索引时，先运行：
 
 ```bash
+npm run ai:index
 npm run ai:index:check
-npm run ai:smoke
 ```
 
-`ai:smoke` 默认把第一篇作品的权威样本原帧放回全部 43 篇作品中检索；追加 `-- --representative` 后会检查 7 个固定代表样本。每个用例都要求原作品 Top 1、视觉分 100、综合分不低于 95。命令会调用真实 DashScope API 并消耗配额。当前精排复用 `qwen3-vl-flash` 的独立免费额度，但该额度有有效期和用量上限；部署前应在百炼控制台确认剩余额度。
+`ai:smoke` 默认把第一篇作品的权威样本原帧放回全部 43 篇作品中检索；追加 `-- --representative` 后会检查 7 个固定代表样本。每个用例都要求原作品 Top 1、视觉分 100、综合分不低于 95。命令会调用真实 DashScope API 并消耗配额。当前精排复用 `qwen3-vl-flash` 的独立免费额度，但该额度有有效期和用量上限；比赛前应在百炼控制台确认剩余额度。
 
 ## 部署验收
 

@@ -69,7 +69,9 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.match(page, /canvas\.toBlob\(/);
   assert.match(page, /1280\s*\/\s*Math\.max\(width,\s*height\)/);
   assert.match(page, /capture="environment"/);
-  assert.equal(page.match(/src: "\/media\/presets\/portrait-placeholder\.jpg"/g)?.length, 3);
+  for (const preset of ["photo-1.jpg", "photo-2.jpg", "photo-3.jpg"]) {
+    assert.equal(page.split(`src: "/media/presets/${preset}"`).length - 1, 1);
+  }
   assert.match(page, /AI 匹配中/);
   assert.doesNotMatch(page, /recommendation-scanner|AI 正在理解你的图片/);
   assert.match(page, /automaticRecommendationRequests/);

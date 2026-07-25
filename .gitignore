@@ -44,7 +44,6 @@ next-env.d.ts
 /example.mp4
 /video/
 /name/
-/photo/
 /video.zip
 /name.zip
 /public/media/catalog/.media-state.json
