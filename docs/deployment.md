@@ -23,7 +23,7 @@ npm run start
 | `AI_ANALYSIS_MODEL` | `qwen3-vl-flash` | 场景分析模型 |
 | `AI_EMBEDDING_MODEL` | `qwen3-vl-embedding` | 图片向量模型 |
 | `AI_EMBEDDING_DIMENSION` | `1024` | 必须与索引维度一致 |
-| `AI_RERANK_MODEL` | `qwen3-vl-rerank` | 图片精排模型 |
+| `AI_RERANK_MODEL` | `qwen3-vl-flash` | 多图视觉语义精排模型；不得配置为付费专用的 `qwen3-vl-rerank` |
 | `AI_INDEX_PATH` | `data/ai-index/index.json` | 运行时索引路径 |
 | `DASHSCOPE_BASE_URL` | `https://dashscope.aliyuncs.com` | 百炼区域端点 |
 
@@ -48,7 +48,7 @@ npm run ai:index:check
 npm run ai:smoke
 ```
 
-`ai:smoke` 会调用真实 DashScope API 并消耗配额。
+`ai:smoke` 会把第一篇作品的权威样本原帧放回全部 43 篇作品中检索，并要求原作品 Top 1、视觉分 100、综合分不低于 95；它会调用真实 DashScope API 并消耗配额。当前精排复用 `qwen3-vl-flash` 的独立免费额度，但该额度有有效期和用量上限；部署前应在百炼控制台确认剩余额度。
 
 ## 部署验收
 

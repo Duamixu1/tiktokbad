@@ -50,7 +50,7 @@ rerankImages(query, candidates)        // candidate scores
 1. 路由只接受 JPEG、PNG、WebP，最大 2MB；照片只保留在请求内存中。
 2. 服务端并行获取查询场景分析与查询向量。
 3. 上传整图分别与每篇作品的 1～3 张完整权威样本计算余弦视觉分，不对不同内容样本的向量或分数求平均。
-4. 每 4 篇、最多 12 张完整样本调用一次图片精排；对每张样本独立保留视觉分和精排分。
+4. 当前比赛 Demo 的候选库固定为 43 篇、47 张经人工确认的完整样本；一次把当前收藏范围内的全部候选样本交给 `qwen3-vl-flash`，以严格 JSON 返回逐样本视觉语义精排分。在线链路不再调用需要付费的 `qwen3-vl-rerank` 专用接口。
 5. 查询分析与每张样本分析的七类情绪完整分布计算平均绝对差相似度。
 6. 每张样本分别计算 `35% 视觉 + 50% 精排 + 15% 七类情绪`，作品只采用最终分最高的单一样本；返回的 `matchedSampleId` 和三个分项始终来自该样本。
 7. 返回全部收藏作品，按最终分降序、`workId` 升序稳定排列。
@@ -63,7 +63,7 @@ rerankImages(query, candidates)        // candidate scores
 - 查询照片会发送给所配置的第三方 AI API。第三方的数据保留与合规策略不由本项目控制。
 - 作品的权威分析样本会在离线建索引和在线精排时发送给第三方 API。
 - 正常单元测试全部注入 Provider mock，不访问公网。
-- 离线命令 `ai:index`、`ai:eval`、`ai:smoke` 和运行时 `/api/recommendations` 都会调用真实 API 并消耗配额。
+- 离线命令 `ai:index`、`ai:eval`、`ai:smoke` 和运行时 `/api/recommendations` 都会调用真实 API 并消耗配额。`qwen3-vl-flash` 的免费额度是限时、限量配额，不代表该模型永久免费。
 
 ## 可复现评测
 

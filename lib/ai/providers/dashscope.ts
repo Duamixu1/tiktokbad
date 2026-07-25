@@ -45,6 +45,7 @@ async function postJson(
   apiKey: string,
   body: unknown,
   signal?: AbortSignal,
+  timeoutMilliseconds = 45_000,
 ) {
   let response: Response;
   try {
@@ -56,8 +57,8 @@ async function postJson(
       },
       body: JSON.stringify(body),
       signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(45_000)])
-        : AbortSignal.timeout(45_000),
+        ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMilliseconds)])
+        : AbortSignal.timeout(timeoutMilliseconds),
       cache: "no-store",
     });
   } catch (error) {
@@ -244,14 +245,56 @@ export function parseSceneAnalysis(value: unknown): SceneAnalysis {
   };
 }
 
+function parseRerankScores(
+  value: unknown,
+  candidateIds: readonly string[],
+): RerankScore[] {
+  const root = record(value);
+  if (
+    !root ||
+    Object.keys(root).length !== 1 ||
+    !Array.isArray(root.scores)
+  ) {
+    throw new AiProviderError("多图精排没有返回有效 scores JSON");
+  }
+  if (root.scores.length !== candidateIds.length) {
+    throw new AiProviderError("多图精排返回的候选数量不完整");
+  }
+
+  const expectedIds = new Set(candidateIds);
+  const seenIds = new Set<string>();
+  const scores = root.scores.map((value, index) => {
+    const item = record(value);
+    if (
+      !item ||
+      Object.keys(item).length !== 2 ||
+      !Object.hasOwn(item, "id") ||
+      !Object.hasOwn(item, "score") ||
+      typeof item.id !== "string" ||
+      !expectedIds.has(item.id) ||
+      seenIds.has(item.id) ||
+      typeof item.score !== "number" ||
+      !Number.isFinite(item.score) ||
+      item.score < 0 ||
+      item.score > 1
+    ) {
+      throw new AiProviderError(`多图精排返回了无效结果：scores[${index}]`);
+    }
+    seenIds.add(item.id);
+    return { id: item.id, score: item.score };
+  });
+  if (seenIds.size !== expectedIds.size) {
+    throw new AiProviderError("多图精排结果缺少候选");
+  }
+  return scores;
+}
+
 export function createDashScopeProviders(
   config: AiConfig,
 ): AiProviders {
   const analysisUrl = `${config.dashscopeBaseUrl}/compatible-mode/v1/chat/completions`;
   const embeddingUrl =
     `${config.dashscopeBaseUrl}/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding`;
-  const rerankUrl =
-    `${config.dashscopeBaseUrl}/api/v1/services/rerank/text-rerank/text-rerank`;
 
   return {
     analysis: {
@@ -381,49 +424,61 @@ export function createDashScopeProviders(
     rerank: {
       async rerankImages(query, candidates, signal) {
         if (candidates.length === 0) return [];
+        const candidateIds = candidates.map((candidate) => candidate.id);
+        if (new Set(candidateIds).size !== candidateIds.length) {
+          throw new AiProviderError("多图精排候选 ID 重复");
+        }
         const payload = await postJson(
-          rerankUrl,
+          analysisUrl,
           config.dashscopeApiKey,
           {
             model: config.rerankModel,
-            input: {
-              query: { image: dataUri(query) },
-              documents: candidates.map((candidate) => ({
-                image: dataUri(candidate.image),
-              })),
-            },
-            parameters: {
-              top_n: candidates.length,
-              return_documents: false,
-              instruct: "Rank complete images by visible subject, event, scene, composition, color, lighting and seven-category mood similarity.",
-            },
+            messages: [{
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: [
+                    "你是图片检索精排器。请把每张完整候选图分别与查询图比较，不要把不同候选的内容合并。",
+                    "综合判断可见主体及人数、动作、事件、场景、构图、色彩、光线，以及阳光青春、温柔治愈、甜美元气、浪漫松弛、清冷高级、怀旧伤感、酷燃热血七类情绪氛围。",
+                    "题材相同但人物状态和氛围不同不能判为高度匹配；题材不同但画面情绪和力量感高度一致可以获得较高分。",
+                    "分数独立且不强制拉开：完全相同图片为0.98到1；近似同帧为0.85到0.97；语义和氛围强相关为0.65到0.84；弱相关为0.30到0.64；无关为0到0.29。",
+                    `只返回严格 JSON：{"scores":[{"id":"候选ID","score":0到1}]}。必须恰好返回 ${candidates.length} 项，覆盖下面每个候选ID一次，不要解释或增加字段。`,
+                    "查询图：",
+                  ].join(""),
+                },
+                { type: "image_url", image_url: { url: dataUri(query) } },
+                ...candidates.flatMap((candidate) => [
+                  {
+                    type: "text",
+                    text: `候选ID：${candidate.id}`,
+                  },
+                  {
+                    type: "image_url",
+                    image_url: { url: dataUri(candidate.image) },
+                  },
+                ]),
+              ],
+            }],
+            response_format: { type: "json_object" },
+            temperature: 0,
+            max_tokens: 4096,
           },
           signal,
+          120_000,
         ) as {
-          output?: {
-            results?: Array<{ index?: number; relevance_score?: number }>;
-          };
+          choices?: Array<{ message?: { content?: string } }>;
         };
-        const results = payload.output?.results;
-        if (!Array.isArray(results)) {
-          throw new AiProviderError("图片精排响应缺少结果");
+        const content = payload.choices?.[0]?.message?.content;
+        if (typeof content !== "string") {
+          throw new AiProviderError("多图精排响应缺少内容");
         }
-        const mapped: RerankScore[] = [];
-        for (const result of results) {
-          if (
-            !Number.isInteger(result.index) ||
-            typeof result.relevance_score !== "number" ||
-            result.index! < 0 ||
-            result.index! >= candidates.length
-          ) {
-            throw new AiProviderError("图片精排响应包含无效结果");
-          }
-          mapped.push({
-            id: candidates[result.index!].id,
-            score: Math.min(1, Math.max(0, result.relevance_score)),
-          });
+        try {
+          return parseRerankScores(JSON.parse(content), candidateIds);
+        } catch (error) {
+          if (error instanceof AiProviderError) throw error;
+          throw new AiProviderError("多图精排返回的 JSON 无法解析");
         }
-        return mapped;
       },
     },
   };

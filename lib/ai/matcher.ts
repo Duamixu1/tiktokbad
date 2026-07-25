@@ -109,32 +109,28 @@ async function rerankAllWorks(
   signal?: AbortSignal,
 ) {
   const samples = new Map(index.samples.map((sample) => [sample.sampleId, sample]));
+  const candidates = await Promise.all(
+    scores.flatMap((work) =>
+      work.samples.map(async (sampleScore) => {
+        const sample = samples.get(sampleScore.sampleId);
+        if (!sample) throw new AiMatchError(`${sampleScore.sampleId} 不在 AI 索引中`);
+        return {
+          id: sampleScore.sampleId,
+          image: await loadAsset(sample.assetPath),
+        };
+      }),
+    ),
+  );
+  const reranked = await providers.rerank.rerankImages(query, candidates, signal);
+  const scoreBySample = new Map(reranked.map((item) => [item.id, item.score]));
 
-  for (let offset = 0; offset < scores.length; offset += 4) {
-    const batchWorks = scores.slice(offset, offset + 4);
-    const candidates = await Promise.all(
-      batchWorks.flatMap((work) =>
-        work.samples.map(async (sampleScore) => {
-          const sample = samples.get(sampleScore.sampleId);
-          if (!sample) throw new AiMatchError(`${sampleScore.sampleId} 不在 AI 索引中`);
-          return {
-            id: sampleScore.sampleId,
-            image: await loadAsset(sample.assetPath),
-          };
-        }),
-      ),
-    );
-    const reranked = await providers.rerank.rerankImages(query, candidates, signal);
-    const scoreBySample = new Map(reranked.map((item) => [item.id, item.score]));
-
-    for (const work of batchWorks) {
-      for (const sample of work.samples) {
-        const score = scoreBySample.get(sample.sampleId);
-        if (typeof score !== "number") {
-          throw new AiMatchError(`精排结果缺少 ${sample.sampleId}`);
-        }
-        sample.rerank = clamp01(score);
+  for (const work of scores) {
+    for (const sample of work.samples) {
+      const score = scoreBySample.get(sample.sampleId);
+      if (typeof score !== "number") {
+        throw new AiMatchError(`精排结果缺少 ${sample.sampleId}`);
       }
+      sample.rerank = clamp01(score);
     }
   }
 }

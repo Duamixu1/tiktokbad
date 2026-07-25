@@ -302,7 +302,7 @@ docs/ai-evaluation/
 
 - 场景分析：`qwen3-vl-flash`
 - 图片向量：`qwen3-vl-embedding`
-- 图片精排：`qwen3-vl-rerank`
+- 图片精排：`qwen3-vl-flash` 多图结构化评分；不再使用付费专用 `qwen3-vl-rerank`
 
 免费额度和付费额度如果使用同一个模型，主要差别通常是额度、速率和数据条款，不代表付费后模型效果会自动提高。
 
@@ -451,6 +451,8 @@ test: add reproducible ai matching evaluation suite
 #### 工作
 
 - 使用 43 条权威样本重建 Qwen AI 索引。
+- 候选库按比赛 Demo 的固定 43 篇、47 张人工确认样本处理，不为动态扩容设计额外边界；用户上传图片仍按任意 JPEG、PNG、WebP 输入处理。
+- 使用 `qwen3-vl-flash` 在一次多图请求中完成全部候选样本的结构化精排，停止调用付费的 `qwen3-vl-rerank`。
 - 运行索引检查和真实 API 冒烟测试。
 - 执行全部真实评测。
 - 固化未经优化的基线指标和失败案例。

@@ -333,24 +333,37 @@ test("waits for both initial provider calls before reporting a failure", async (
   assert.equal(embeddingFinished, true);
 });
 
-test("returns all 43 works and reranks them in four-work batches", async () => {
+test("reranks all fixed 43 works and 47 samples in one request", async () => {
   const works: MediaCatalog["works"] = Array.from({ length: 43 }, (_, indexPosition) => {
     const number = String(indexPosition + 1).padStart(3, "0");
+    const primary = {
+      sampleId: `sample-${number}-primary`,
+      source: "video" as const,
+      role: "primary" as const,
+      timestampSeconds: 5,
+      assetPath: `sample-${number}-primary.jpg`,
+      url: `/sample-${number}-primary.jpg`,
+    };
     return {
       workId: `work-${number}`,
       cover: { assetPath: `cover-${number}.jpg`, url: `/cover-${number}.jpg` },
       analysis: {
-        contentType: "single_image" as const,
+        contentType: indexPosition < 4 ? "multi_image" as const : "single_image" as const,
         samplingConfigHash: `sampling-${number}`,
         fallback: false,
-        samples: [{
-          sampleId: `sample-${number}`,
-          source: "video" as const,
-          role: "primary" as const,
-          timestampSeconds: 5,
-          assetPath: `sample-${number}.jpg`,
-          url: `/sample-${number}.jpg`,
-        }],
+        samples: indexPosition < 4
+          ? [
+            primary,
+            {
+              sampleId: `sample-${number}-supporting`,
+              source: "video" as const,
+              role: "supporting" as const,
+              timestampSeconds: 8,
+              assetPath: `sample-${number}-supporting.jpg`,
+              url: `/sample-${number}-supporting.jpg`,
+            },
+          ]
+          : [primary],
       },
       music: {
         id: `music-${number}`,
@@ -369,20 +382,22 @@ test("returns all 43 works and reranks them in four-work batches", async () => {
   };
   const manyIndex: AiIndex = {
     ...index,
-    samples: works.map((work, indexPosition) => ({
-      sampleId: work.analysis.samples[0].sampleId,
-      workId: work.workId,
-      assetPath: work.analysis.samples[0].assetPath,
-      sha256: work.workId,
-      vector: [1, (indexPosition + 1) / 100],
-      profile: analysis,
-    })),
+    samples: works.flatMap((work, indexPosition) =>
+      work.analysis.samples.map((sample, sampleIndex) => ({
+        sampleId: sample.sampleId,
+        workId: work.workId,
+        assetPath: sample.assetPath,
+        sha256: sample.sampleId,
+        vector: [1, (indexPosition + sampleIndex + 1) / 100],
+        profile: analysis,
+      }))
+    ),
     works: works.map((work) => ({
       workId: work.workId,
       samplingConfigHash: work.analysis.samplingConfigHash,
       primarySampleId: work.analysis.samples[0].sampleId,
-      primarySampleSha256: work.workId,
-      sampleIds: [work.analysis.samples[0].sampleId],
+      primarySampleSha256: work.analysis.samples[0].sampleId,
+      sampleIds: work.analysis.samples.map((sample) => sample.sampleId),
     })),
   };
   const batchSizes: number[] = [];
@@ -402,13 +417,25 @@ test("returns all 43 works and reranks them in four-work batches", async () => {
   });
 
   assert.equal(result.returnedCount, 43);
-  assert.deepEqual(batchSizes, [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3]);
+  assert.deepEqual(batchSizes, [47]);
 });
 
 test("validates provider configuration and structured scene output", () => {
   assert.throws(
     () => getAiConfig({}, { requireApiKey: true }),
     AiConfigError,
+  );
+  assert.equal(
+    getAiConfig({ DASHSCOPE_API_KEY: "test-key" }).rerankModel,
+    "qwen3-vl-flash",
+  );
+  assert.throws(
+    () =>
+      getAiConfig({
+        DASHSCOPE_API_KEY: "test-key",
+        AI_RERANK_MODEL: "qwen3-vl-rerank",
+      }),
+    /已停用付费专用精排模型/,
   );
   assert.equal(
     parseSceneAnalysis(analysis).mood.primary,
@@ -488,7 +515,7 @@ test("repairs one structurally invalid provider response without exposing it", a
     AI_ANALYSIS_MODEL: "analysis",
     AI_EMBEDDING_MODEL: "embedding",
     AI_EMBEDDING_DIMENSION: "2",
-    AI_RERANK_MODEL: "rerank",
+    AI_RERANK_MODEL: "qwen3-vl-flash",
   });
   const originalFetch = globalThis.fetch;
   let calls = 0;
@@ -514,6 +541,91 @@ test("repairs one structurally invalid provider response without exposing it", a
     const repaired = await createDashScopeProviders(config).analysis.analyzeImage(query);
     assert.equal(calls, 2);
     assert.deepEqual(repaired, analysis);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("uses qwen vl chat once and validates every candidate score", async () => {
+  const config = getAiConfig({
+    DASHSCOPE_API_KEY: "test-key",
+    AI_ANALYSIS_MODEL: "analysis",
+    AI_EMBEDDING_MODEL: "embedding",
+    AI_EMBEDDING_DIMENSION: "2",
+    AI_RERANK_MODEL: "qwen3-vl-flash",
+  });
+  const originalFetch = globalThis.fetch;
+  let requestUrl = "";
+  let requestBody: Record<string, unknown> | undefined;
+  globalThis.fetch = (async (input, init) => {
+    requestUrl = String(input);
+    requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return new Response(JSON.stringify({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            scores: [
+              { id: "candidate-b", score: 0.25 },
+              { id: "candidate-a", score: 0.95 },
+            ],
+          }),
+        },
+      }],
+    }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  try {
+    const scores = await createDashScopeProviders(config).rerank.rerankImages(
+      query,
+      [
+        { id: "candidate-a", image: query },
+        { id: "candidate-b", image: query },
+      ],
+    );
+    assert.match(requestUrl, /compatible-mode\/v1\/chat\/completions$/);
+    assert.equal(requestBody?.model, "qwen3-vl-flash");
+    assert.deepEqual(scores, [
+      { id: "candidate-b", score: 0.25 },
+      { id: "candidate-a", score: 0.95 },
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rejects incomplete qwen vl rerank output", async () => {
+  const config = getAiConfig({
+    DASHSCOPE_API_KEY: "test-key",
+    AI_EMBEDDING_DIMENSION: "2",
+  });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            scores: [{ id: "candidate-a", score: 0.95 }],
+          }),
+        },
+      }],
+    }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })) as typeof fetch;
+  try {
+    await assert.rejects(
+      () =>
+        createDashScopeProviders(config).rerank.rerankImages(
+          query,
+          [
+            { id: "candidate-a", image: query },
+            { id: "candidate-b", image: query },
+          ],
+        ),
+      /候选数量不完整/,
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

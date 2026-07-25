@@ -43,6 +43,12 @@ export function getAiConfig(
   if (!Number.isInteger(embeddingDimension) || embeddingDimension <= 0) {
     throw new AiConfigError("AI_EMBEDDING_DIMENSION 必须是正整数");
   }
+  const rerankModel = env.AI_RERANK_MODEL || "qwen3-vl-flash";
+  if (rerankModel.includes("rerank")) {
+    throw new AiConfigError(
+      "已停用付费专用精排模型，请将 AI_RERANK_MODEL 设为 qwen3-vl-flash",
+    );
+  }
 
   return {
     analysisProvider: provider("AI_ANALYSIS_PROVIDER", env.AI_ANALYSIS_PROVIDER),
@@ -54,7 +60,7 @@ export function getAiConfig(
     analysisModel: env.AI_ANALYSIS_MODEL || "qwen3-vl-flash",
     embeddingModel: env.AI_EMBEDDING_MODEL || "qwen3-vl-embedding",
     embeddingDimension,
-    rerankModel: env.AI_RERANK_MODEL || "qwen3-vl-rerank",
+    rerankModel,
     indexPath: env.AI_INDEX_PATH || "data/ai-index/index.json",
   };
 }
