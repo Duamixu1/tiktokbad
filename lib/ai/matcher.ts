@@ -6,6 +6,7 @@ import {
   imageInputFromPath,
   unitVector,
 } from "./index-store.ts";
+import { MOOD_CATEGORIES } from "./types.ts";
 import type {
   AiIndex,
   AiProviders,
@@ -22,7 +23,9 @@ type SampleScore = {
   sampleId: string;
   visual: number;
   rerank: number;
+  mood: number;
   final: number;
+  profile: SceneAnalysis;
 };
 
 type WorkScore = {
@@ -31,7 +34,7 @@ type WorkScore = {
   matchedSampleId: string;
   visual: number;
   rerank: number;
-  atmosphere: number;
+  mood: number;
   final: number;
 };
 
@@ -46,51 +49,54 @@ function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
 }
 
-function atmosphereSimilarity(query: SceneAnalysis, candidate: SceneAnalysis) {
-  const keys = ["warm", "bright", "active", "cinematic", "modern"] as const;
-  const difference = keys.reduce(
-    (sum, key) => sum + Math.abs(query.atmosphere[key] - candidate.atmosphere[key]),
+function moodSimilarity(query: SceneAnalysis, candidate: SceneAnalysis) {
+  const difference = MOOD_CATEGORIES.reduce(
+    (sum, category) =>
+      sum + Math.abs(query.mood.scores[category] - candidate.mood.scores[category]),
     0,
   );
-  return clamp01(1 - difference / keys.length);
-}
-
-function subjectPhrase(analysis: SceneAnalysis) {
-  if (analysis.subjectLabel === "无法识别") return "一张随手拍照片";
-  const prefix = analysis.subjectType === "object" ? "以" : "";
-  const suffix = analysis.subjectType === "object" ? "为主体的随手拍" : "";
-  return `${prefix}${analysis.subjectLabel}${suffix}`;
+  return clamp01(1 - difference / MOOD_CATEGORIES.length);
 }
 
 function analysisSummary(analysis: SceneAnalysis, lowConfidence: boolean) {
-  const subject = subjectPhrase(analysis);
+  const subject = analysis.semantics.event === "unknown"
+    ? analysis.semantics.subjects.slice(0, 2).join("、")
+    : analysis.semantics.eventLabel;
+  const description = subject || "当前画面";
   if (lowConfidence) {
-    return `检测到${subject}，目前音乐馆暂无强相关匹配；以下为相对接近结果。`;
+    return `检测到${description}，主情绪为${analysis.mood.primary}；目前音乐馆暂无强相关匹配，以下为相对接近结果。`;
   }
-  return `检测到${subject}，已找到画面语义与氛围相近的收藏作品。`;
-}
-
-function atmosphereLabel(analysis: SceneAnalysis) {
-  const labels = [
-    analysis.atmosphere.warm >= 0.6 ? "暖色" : analysis.atmosphere.warm <= 0.4 ? "冷色" : "中性色",
-    analysis.atmosphere.bright >= 0.6 ? "明亮" : analysis.atmosphere.bright <= 0.4 ? "低明度" : "柔和光线",
-    analysis.atmosphere.active >= 0.6 ? "活跃" : "安静",
-    analysis.atmosphere.cinematic >= 0.6 ? "电影感" : "纪实感",
-  ];
-  return labels;
+  return `检测到${description}，主情绪为${analysis.mood.primary}；已找到画面语义与氛围相近的收藏作品。`;
 }
 
 function matchReason(query: SceneAnalysis, candidate: SceneAnalysis) {
-  const queryLabels = atmosphereLabel(query);
-  const candidateLabels = new Set(atmosphereLabel(candidate));
-  const shared = queryLabels.filter((label) => candidateLabels.has(label)).slice(0, 2);
-  const sameSubject = query.subjectType === candidate.subjectType;
-  const sameSetting = query.setting !== "unknown" && query.setting === candidate.setting;
+  const sameEvent =
+    query.semantics.event !== "unknown" &&
+    query.semantics.event === candidate.semantics.event;
+  const candidateElements = new Set([
+    ...candidate.semantics.subjects,
+    ...candidate.semantics.scene,
+    ...candidate.semantics.objects,
+  ]);
+  const sharedElements = [
+    ...query.semantics.subjects,
+    ...query.semantics.scene,
+    ...query.semantics.objects,
+  ].filter((label) => candidateElements.has(label)).slice(0, 2);
+  const candidateMoods = new Set([
+    candidate.mood.primary,
+    ...candidate.mood.secondary,
+  ]);
+  const sharedMoods = [
+    query.mood.primary,
+    ...query.mood.secondary,
+  ].filter((category) => candidateMoods.has(category)).slice(0, 2);
   const parts = [
-    sameSubject ? `${query.subjectLabel}主体相近` : "主体不同",
-    sameSetting ? `${query.setting === "indoor" ? "室内" : "室外"}场景相近` : undefined,
-    shared.length ? `${shared.join("、")}氛围相近` : "整体视觉语义相对接近",
+    sameEvent ? `${query.semantics.eventLabel}事件相近` : undefined,
+    sharedElements.length ? `${sharedElements.join("、")}画面元素相近` : undefined,
+    sharedMoods.length ? `${sharedMoods.join("、")}情绪相近` : undefined,
   ].filter(Boolean);
+  if (!parts.length) return "整体视觉语义与氛围相对接近";
   return parts.join("，");
 }
 
@@ -185,7 +191,9 @@ export async function matchRecommendations(options: {
         sampleId,
         visual: clamp01((cosine(queryVector, sample.vector) + 1) / 2),
         rerank: 0,
+        mood: moodSimilarity(analysis, sample.profile),
         final: 0,
+        profile: sample.profile,
       };
     }).sort((left, right) =>
       right.visual - left.visual || left.sampleId.localeCompare(right.sampleId)
@@ -198,7 +206,7 @@ export async function matchRecommendations(options: {
       matchedSampleId: sampleScores[0].sampleId,
       visual: sampleScores[0].visual,
       rerank: 0,
-      atmosphere: atmosphereSimilarity(analysis, indexedWork.profile),
+      mood: sampleScores[0].mood,
       final: 0,
     };
   });
@@ -208,7 +216,7 @@ export async function matchRecommendations(options: {
   for (const score of scores) {
     for (const sample of score.samples) {
       sample.final = clamp01(
-        0.35 * sample.visual + 0.5 * sample.rerank + 0.15 * score.atmosphere,
+        0.35 * sample.visual + 0.5 * sample.rerank + 0.15 * sample.mood,
       );
     }
     const matched = score.samples.toSorted((left, right) =>
@@ -217,6 +225,7 @@ export async function matchRecommendations(options: {
     score.matchedSampleId = matched.sampleId;
     score.visual = matched.visual;
     score.rerank = matched.rerank;
+    score.mood = matched.mood;
     score.final = matched.final;
   }
   scores.sort((left, right) =>
@@ -225,7 +234,9 @@ export async function matchRecommendations(options: {
 
   const lowConfidence = scores[0].final < 0.6;
   const items = scores.map((score, indexPosition) => {
-    const profile = indexedWorks.get(score.work.workId)!.profile;
+    const profile = score.samples.find(
+      (sample) => sample.sampleId === score.matchedSampleId,
+    )!.profile;
     return {
       rank: indexPosition + 1,
       workId: score.work.workId,
@@ -234,7 +245,7 @@ export async function matchRecommendations(options: {
       breakdown: {
         visual: Math.round(score.visual * 100),
         rerank: Math.round(score.rerank * 100),
-        atmosphere: Math.round(score.atmosphere * 100),
+        mood: Math.round(score.mood * 100),
       },
       reason: matchReason(analysis, profile),
       coverUrl: score.work.cover.url,
@@ -245,8 +256,7 @@ export async function matchRecommendations(options: {
   return {
     requestId: `req-${randomUUID()}`,
     queryAnalysis: {
-      subjectType: analysis.subjectType,
-      subjectLabel: analysis.subjectLabel,
+      ...analysis,
       summary: analysisSummary(analysis, lowConfidence),
     },
     lowConfidence,

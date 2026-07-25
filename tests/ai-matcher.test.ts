@@ -14,19 +14,28 @@ import type {
 } from "../lib/ai/types.ts";
 
 const analysis: SceneAnalysis = {
-  subjectType: "portrait",
-  subjectLabel: "室内人像",
-  setting: "indoor",
-  time: "day",
-  environment: "city",
-  closeUp: true,
-  atmosphere: {
-    warm: 0.8,
-    bright: 0.7,
-    active: 0.3,
-    cinematic: 0.6,
-    modern: 0.7,
+  semantics: {
+    event: "indoor_portrait",
+    eventLabel: "室内人像",
+    subjects: ["青年"],
+    scene: ["室内"],
+    objects: [],
+    lighting: ["柔光"],
   },
+  mood: {
+    primary: "温柔治愈",
+    secondary: ["清冷高级"],
+    scores: {
+      "阳光青春": 0.3,
+      "温柔治愈": 0.8,
+      "甜美元气": 0.2,
+      "浪漫松弛": 0.5,
+      "清冷高级": 0.6,
+      "怀旧伤感": 0.2,
+      "酷燃热血": 0.1,
+    },
+  },
+  evidence: ["室内青年人像", "柔和侧光"],
 };
 const query: ImageInput = {
   bytes: new Uint8Array([9]),
@@ -97,13 +106,39 @@ const catalog: MediaCatalog = {
     },
   ],
 };
+const landscapeAnalysis: SceneAnalysis = {
+  semantics: {
+    event: "city_night",
+    eventLabel: "城市夜景",
+    subjects: ["城市"],
+    scene: ["室外", "夜晚"],
+    objects: ["建筑"],
+    lighting: ["城市灯光", "低明度"],
+  },
+  mood: {
+    primary: "清冷高级",
+    secondary: ["怀旧伤感"],
+    scores: {
+      "阳光青春": 0.1,
+      "温柔治愈": 0.2,
+      "甜美元气": 0.05,
+      "浪漫松弛": 0.2,
+      "清冷高级": 0.9,
+      "怀旧伤感": 0.6,
+      "酷燃热血": 0.2,
+    },
+  },
+  evidence: ["夜晚城市建筑", "低明度冷色灯光"],
+};
+
 const index: AiIndex = {
-  version: 2,
+  version: 3,
   catalogVersion: 3,
   catalogGeneratedAt: "catalog-time",
   samplingConfigHash: "catalog-sampling",
   generatedAt: "index-time",
   analysisModel: "analysis",
+  analysisSchemaVersion: "scene-analysis-v2",
   embeddingModel: "embedding",
   dimension: 2,
   samples: [
@@ -113,6 +148,7 @@ const index: AiIndex = {
       assetPath: "sample-1a.jpg",
       sha256: "a",
       vector: [1, 0],
+      profile: analysis,
     },
     {
       sampleId: "sample-1b",
@@ -120,6 +156,7 @@ const index: AiIndex = {
       assetPath: "sample-1b.jpg",
       sha256: "b",
       vector: [0.9, 0.1],
+      profile: analysis,
     },
     {
       sampleId: "sample-2a",
@@ -127,6 +164,7 @@ const index: AiIndex = {
       assetPath: "sample-2a.jpg",
       sha256: "c",
       vector: [0, 1],
+      profile: landscapeAnalysis,
     },
   ],
   works: [
@@ -136,8 +174,6 @@ const index: AiIndex = {
       primarySampleId: "sample-1a",
       primarySampleSha256: "primary-a",
       sampleIds: ["sample-1a", "sample-1b"],
-      vector: [1, 0],
-      profile: analysis,
     },
     {
       workId: "work-002",
@@ -145,21 +181,6 @@ const index: AiIndex = {
       primarySampleId: "sample-2a",
       primarySampleSha256: "primary-b",
       sampleIds: ["sample-2a"],
-      vector: [0, 1],
-      profile: {
-        ...analysis,
-        subjectType: "landscape",
-        subjectLabel: "夜景",
-        setting: "outdoor",
-        time: "night",
-        atmosphere: {
-          warm: 0.1,
-          bright: 0.2,
-          active: 0.8,
-          cinematic: 0.3,
-          modern: 0.5,
-        },
-      },
     },
   ],
 };
@@ -195,7 +216,7 @@ test("returns every requested work in stable score order", async () => {
   assert.equal(result.items[0].matchedSampleId, "sample-1a");
   assert.ok(result.items[0].matchScore > result.items[1].matchScore);
   assert.equal(result.lowConfidence, false);
-  assert.match(result.items[0].reason, /主体相近/);
+  assert.match(result.items[0].reason, /事件相近/);
 });
 
 test("does not dilute a matching full image with unrelated supporting samples", async () => {
@@ -205,11 +226,6 @@ test("does not dilute a matching full image with unrelated supporting samples", 
       sample.sampleId === "sample-1b"
         ? { ...sample, vector: [0, 1] }
         : sample
-    ),
-    works: index.works.map((work) =>
-      work.workId === "work-001"
-        ? { ...work, vector: [0, 1] }
-        : work
     ),
   };
   const providers = mockProviders();
@@ -232,7 +248,7 @@ test("does not dilute a matching full image with unrelated supporting samples", 
   assert.deepEqual(result.items[0].breakdown, {
     visual: 100,
     rerank: 90,
-    atmosphere: 100,
+    mood: 100,
   });
   assert.equal(result.items[0].matchScore, 95);
 });
@@ -266,7 +282,7 @@ test("returns every score component from one best full-image sample", async () =
   assert.deepEqual(result.items[0].breakdown, {
     visual: 90,
     rerank: 90,
-    atmosphere: 100,
+    mood: 100,
   });
   assert.equal(result.items[0].matchScore, 92);
 });
@@ -327,15 +343,14 @@ test("returns all 43 works and reranks them in four-work batches", async () => {
       assetPath: work.analysis.samples[0].assetPath,
       sha256: work.workId,
       vector: [1, (indexPosition + 1) / 100],
+      profile: analysis,
     })),
-    works: works.map((work, indexPosition) => ({
+    works: works.map((work) => ({
       workId: work.workId,
       samplingConfigHash: work.analysis.samplingConfigHash,
       primarySampleId: work.analysis.samples[0].sampleId,
       primarySampleSha256: work.workId,
       sampleIds: [work.analysis.samples[0].sampleId],
-      vector: [1, (indexPosition + 1) / 100],
-      profile: analysis,
     })),
   };
   const batchSizes: number[] = [];
@@ -364,20 +379,81 @@ test("validates provider configuration and structured scene output", () => {
     AiConfigError,
   );
   assert.equal(
-    parseSceneAnalysis(analysis).subjectLabel,
-    "室内人像",
+    parseSceneAnalysis(analysis).mood.primary,
+    "温柔治愈",
   );
-  assert.equal(
-    parseSceneAnalysis({
-      ...analysis,
-      atmosphere: { ...analysis.atmosphere, warm: "80" },
-    }).atmosphere.warm,
-    0.8,
-  );
+  const missingEvidence = {
+    semantics: analysis.semantics,
+    mood: analysis.mood,
+  };
   assert.throws(
-    () => parseSceneAnalysis({ ...analysis, atmosphere: { ...analysis.atmosphere, warm: 101 } }),
+    () => parseSceneAnalysis(missingEvidence),
     AiProviderError,
   );
+  assert.throws(
+    () => parseSceneAnalysis({
+      ...analysis,
+      mood: {
+        ...analysis.mood,
+        scores: { ...analysis.mood.scores, "阳光青春": 1.1 },
+      },
+    }),
+    AiProviderError,
+  );
+  assert.throws(
+    () => parseSceneAnalysis({
+      ...analysis,
+      mood: {
+        ...analysis.mood,
+        scores: { ...analysis.mood.scores, "温柔治愈": "0.8" },
+      },
+    }),
+    AiProviderError,
+  );
+  assert.throws(
+    () => parseSceneAnalysis({
+      ...analysis,
+      mood: { ...analysis.mood, primary: "阳光青春" },
+    }),
+    /主情绪不是最高分/,
+  );
+  assert.throws(
+    () => parseSceneAnalysis({
+      ...analysis,
+      mood: { ...analysis.mood, primary: "未知情绪" },
+    }),
+    AiProviderError,
+  );
+});
+
+test("accepts the frozen photo 2 expected-analysis fixture", () => {
+  const graduation = parseSceneAnalysis({
+    semantics: {
+      event: "graduation_photo",
+      eventLabel: "毕业照",
+      subjects: ["毕业生", "青年"],
+      scene: ["校园"],
+      objects: ["学士服", "学位帽"],
+      lighting: ["阳光", "明亮"],
+    },
+    mood: {
+      primary: "阳光青春",
+      secondary: ["温柔治愈"],
+      scores: {
+        "阳光青春": 0.92,
+        "温柔治愈": 0.55,
+        "甜美元气": 0.3,
+        "浪漫松弛": 0.28,
+        "清冷高级": 0.12,
+        "怀旧伤感": 0.24,
+        "酷燃热血": 0.18,
+      },
+    },
+    evidence: ["学士服和学位帽", "校园环境", "明亮阳光"],
+  });
+
+  assert.equal(graduation.semantics.eventLabel, "毕业照");
+  assert.equal(graduation.mood.primary, "阳光青春");
 });
 
 test("rejects legacy indexes and mismatched sampling configurations", () => {
@@ -393,7 +469,28 @@ test("rejects legacy indexes and mismatched sampling configurations", () => {
       catalog,
       config,
     ),
-    /固定抽帧索引/,
+    /版本不受支持/,
+  );
+  assert.throws(
+    () => validateAiIndex(
+      { ...index, analysisSchemaVersion: "scene-analysis-v1" } as unknown as AiIndex,
+      catalog,
+      config,
+    ),
+    /画面分析结构已过期/,
+  );
+  assert.throws(
+    () => validateAiIndex(
+      {
+        ...index,
+        samples: index.samples.map((sample, sampleIndex) =>
+          sampleIndex === 0 ? { ...sample, profile: undefined } : sample
+        ),
+      } as unknown as AiIndex,
+      catalog,
+      config,
+    ),
+    /缺少有效样本向量或画面分析/,
   );
   assert.throws(
     () => validateAiIndex(

@@ -3,6 +3,10 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 
 import type { AiConfig } from "./config.ts";
+import {
+  MOOD_CATEGORIES,
+  SCENE_ANALYSIS_VERSION,
+} from "./types.ts";
 import type {
   AiIndex,
   ImageInput,
@@ -23,19 +27,6 @@ export function unitVector(vector: number[]) {
     throw new AiIndexError("索引包含零向量或无效向量");
   }
   return vector.map((value) => value / norm);
-}
-
-export function meanVector(vectors: number[][]) {
-  if (vectors.length === 0) throw new AiIndexError("作品没有可用样本向量");
-  const dimension = vectors[0].length;
-  if (!vectors.every((vector) => vector.length === dimension)) {
-    throw new AiIndexError("作品样本向量维度不一致");
-  }
-  const sum = new Array<number>(dimension).fill(0);
-  for (const vector of vectors.map(unitVector)) {
-    for (let index = 0; index < dimension; index += 1) sum[index] += vector[index];
-  }
-  return unitVector(sum.map((value) => value / vectors.length));
 }
 
 export function cosine(left: number[], right: number[]) {
@@ -123,16 +114,58 @@ export async function loadIndexFile(path: string): Promise<AiIndex | null> {
   }
 }
 
-function validProfile(profile: SceneAnalysis) {
-  return Boolean(
-    profile &&
-    typeof profile.subjectType === "string" &&
-    typeof profile.subjectLabel === "string" &&
-    profile.atmosphere &&
-    Object.values(profile.atmosphere).every(
-      (value) => typeof value === "number" && value >= 0 && value <= 1,
-    ),
+function validTextList(
+  value: unknown,
+  minimumLength: number,
+  maximumLength: number,
+) {
+  return (
+    Array.isArray(value) &&
+    value.length >= minimumLength &&
+    value.length <= maximumLength &&
+    value.every(
+      (item) =>
+        typeof item === "string" &&
+        Boolean(item.trim()) &&
+        item.trim().length <= 24,
+    ) &&
+    new Set(value.map((item) => item.trim())).size === value.length
   );
+}
+
+function validProfile(profile: SceneAnalysis) {
+  if (!profile?.semantics || !profile.mood) return false;
+  const { semantics, mood, evidence } = profile;
+  const categoryNames: readonly string[] = MOOD_CATEGORIES;
+  const scores = mood.scores;
+  if (
+    !/^[a-z0-9_]{1,40}$/u.test(semantics.event) ||
+    typeof semantics.eventLabel !== "string" ||
+    !semantics.eventLabel.trim() ||
+    semantics.eventLabel.trim().length > 24 ||
+    !validTextList(semantics.subjects, 1, 6) ||
+    !validTextList(semantics.scene, 1, 6) ||
+    !validTextList(semantics.objects, 0, 8) ||
+    !validTextList(semantics.lighting, 1, 6) ||
+    !categoryNames.includes(mood.primary) ||
+    !validTextList(mood.secondary, 0, 2) ||
+    mood.secondary.includes(mood.primary) ||
+    mood.secondary.some((category) => !categoryNames.includes(category)) ||
+    !scores ||
+    Object.keys(scores).length !== MOOD_CATEGORIES.length ||
+    !MOOD_CATEGORIES.every(
+      (category) =>
+        Object.hasOwn(scores, category) &&
+        typeof scores[category] === "number" &&
+        Number.isFinite(scores[category]) &&
+        scores[category] >= 0 &&
+        scores[category] <= 1,
+    ) ||
+    !validTextList(evidence, 1, 8)
+  ) {
+    return false;
+  }
+  return scores[mood.primary] === Math.max(...Object.values(scores));
 }
 
 export function validateAiIndex(
@@ -140,8 +173,11 @@ export function validateAiIndex(
   catalog: MediaCatalog,
   config: AiConfig,
 ) {
-  if (index.version !== 2) {
-    throw new AiIndexError("AI 索引版本不受支持，禁止继续使用旧的固定抽帧索引");
+  if (index.version !== 3) {
+    throw new AiIndexError("AI 索引版本不受支持，请使用当前语义和七类情绪结构重新生成");
+  }
+  if (index.analysisSchemaVersion !== SCENE_ANALYSIS_VERSION) {
+    throw new AiIndexError("AI 索引的画面分析结构已过期，请重新生成");
   }
   if (index.embeddingModel !== config.embeddingModel) {
     throw new AiIndexError("AI 索引的向量模型与当前配置不同，请重新生成");
@@ -179,7 +215,6 @@ export function validateAiIndex(
     const primarySample = work.analysis.samples.find((sample) => sample.role === "primary");
     if (
       !indexedWork ||
-      !validProfile(indexedWork.profile) ||
       indexedWork.samplingConfigHash !== work.analysis.samplingConfigHash ||
       indexedWork.primarySampleId !== primarySample?.sampleId ||
       indexedWork.sampleIds.length !== work.analysis.samples.length ||
@@ -190,18 +225,16 @@ export function validateAiIndex(
     ) {
       throw new AiIndexError(`${work.workId} 缺少作品分析`);
     }
-    if (indexedWork.vector.length !== index.dimension) {
-      throw new AiIndexError(`${work.workId} 的作品向量维度错误`);
-    }
     for (const sample of work.analysis.samples) {
       const indexedSample = indexedSamples.get(sample.sampleId);
       if (
         !indexedSample ||
+        !validProfile(indexedSample.profile) ||
         indexedSample.workId !== work.workId ||
         indexedSample.assetPath !== sample.assetPath ||
         indexedSample.vector.length !== index.dimension
       ) {
-        throw new AiIndexError(`${sample.sampleId} 缺少有效样本向量`);
+        throw new AiIndexError(`${sample.sampleId} 缺少有效样本向量或画面分析`);
       }
     }
   }

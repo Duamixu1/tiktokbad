@@ -1,17 +1,23 @@
+import {
+  MOOD_CATEGORIES,
+  SCENE_ANALYSIS_VERSION,
+} from "../types.ts";
 import type {
   AiProviders,
   ImageInput,
+  MoodCategory,
   RerankScore,
   SceneAnalysis,
 } from "../types.ts";
 import type { AiConfig } from "../config.ts";
 
-const SUBJECT_TYPES = new Set([
-  "portrait", "object", "landscape", "food", "pet", "group", "document", "other",
-]);
-const SETTINGS = new Set(["indoor", "outdoor", "unknown"]);
-const TIMES = new Set(["day", "night", "unknown"]);
-const ENVIRONMENTS = new Set(["city", "nature", "mixed", "unknown"]);
+const MOOD_CATEGORY_SET = new Set<string>(MOOD_CATEGORIES);
+const ANALYSIS_KEYS = ["semantics", "mood", "evidence"];
+const SEMANTICS_KEYS = ["event", "eventLabel", "subjects", "scene", "objects", "lighting"];
+const MOOD_KEYS = ["primary", "secondary", "scores"];
+const EVENT_PATTERN = /^[a-z0-9_]{1,40}$/u;
+
+export { SCENE_ANALYSIS_VERSION };
 
 export class AiProviderError extends Error {
   readonly status?: number;
@@ -71,50 +77,129 @@ async function postJson(
   return payload as Record<string, unknown>;
 }
 
-function boundedNumber(value: unknown, field: string) {
-  const numeric = typeof value === "string" && value.trim()
-    ? Number(value)
-    : value;
-  if (typeof numeric !== "number" || !Number.isFinite(numeric) || numeric < 0) {
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function assertExactKeys(
+  value: Record<string, unknown>,
+  keys: readonly string[],
+  field: string,
+) {
+  const actual = Object.keys(value);
+  if (
+    actual.length !== keys.length ||
+    actual.some((key) => !keys.includes(key))
+  ) {
+    throw new AiProviderError(`视觉分析返回了未知或缺失字段：${field}`);
+  }
+}
+
+function textField(
+  value: unknown,
+  field: string,
+  maximumLength: number,
+) {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > maximumLength) {
     throw new AiProviderError(`视觉分析返回了无效字段：${field}`);
   }
-  if (numeric <= 1) return numeric;
-  if (numeric <= 100) return numeric / 100;
-  throw new AiProviderError(`视觉分析返回了无效字段：${field}`);
+  return value.trim();
+}
+
+function textList(
+  value: unknown,
+  field: string,
+  minimumLength: number,
+  maximumLength: number,
+) {
+  if (
+    !Array.isArray(value) ||
+    value.length < minimumLength ||
+    value.length > maximumLength
+  ) {
+    throw new AiProviderError(`视觉分析返回了无效字段：${field}`);
+  }
+  const parsed = value.map((item, index) =>
+    textField(item, `${field}[${index}]`, 24)
+  );
+  if (new Set(parsed).size !== parsed.length) {
+    throw new AiProviderError(`视觉分析返回了重复字段：${field}`);
+  }
+  return parsed;
+}
+
+function moodScore(value: unknown, field: string) {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > 1
+  ) {
+    throw new AiProviderError(`视觉分析返回了无效字段：${field}`);
+  }
+  return value;
 }
 
 export function parseSceneAnalysis(value: unknown): SceneAnalysis {
-  if (!value || typeof value !== "object") {
+  const item = record(value);
+  if (!item) {
     throw new AiProviderError("视觉分析没有返回有效 JSON");
   }
-  const item = value as Record<string, unknown>;
-  const atmosphere = item.atmosphere as Record<string, unknown> | undefined;
-  if (
-    !SUBJECT_TYPES.has(String(item.subjectType)) ||
-    typeof item.subjectLabel !== "string" ||
-    !item.subjectLabel.trim() ||
-    !SETTINGS.has(String(item.setting)) ||
-    !TIMES.has(String(item.time)) ||
-    !ENVIRONMENTS.has(String(item.environment)) ||
-    typeof item.closeUp !== "boolean" ||
-    !atmosphere
-  ) {
+  assertExactKeys(item, ANALYSIS_KEYS, "root");
+  const semantics = record(item.semantics);
+  const mood = record(item.mood);
+  if (!semantics || !mood || !Array.isArray(item.evidence)) {
     throw new AiProviderError("视觉分析返回结构不完整");
   }
+  assertExactKeys(semantics, SEMANTICS_KEYS, "semantics");
+  assertExactKeys(mood, MOOD_KEYS, "mood");
+  const event = textField(semantics.event, "semantics.event", 40);
+  if (!EVENT_PATTERN.test(event)) {
+    throw new AiProviderError("视觉分析返回了无效字段：semantics.event");
+  }
+  const primary = textField(mood.primary, "mood.primary", 12);
+  if (!MOOD_CATEGORY_SET.has(primary)) {
+    throw new AiProviderError("视觉分析返回了未知情绪：mood.primary");
+  }
+  const secondary = textList(mood.secondary, "mood.secondary", 0, 2);
+  if (
+    secondary.some((category) => !MOOD_CATEGORY_SET.has(category)) ||
+    secondary.includes(primary)
+  ) {
+    throw new AiProviderError("视觉分析返回了无效字段：mood.secondary");
+  }
+  const rawScores = record(mood.scores);
+  if (!rawScores) {
+    throw new AiProviderError("视觉分析返回结构不完整");
+  }
+  assertExactKeys(rawScores, MOOD_CATEGORIES, "mood.scores");
+  const scores = Object.fromEntries(
+    MOOD_CATEGORIES.map((category) => [
+      category,
+      moodScore(rawScores[category], `mood.scores.${category}`),
+    ]),
+  ) as Record<MoodCategory, number>;
+  const maximumScore = Math.max(...Object.values(scores));
+  if (scores[primary as MoodCategory] < maximumScore) {
+    throw new AiProviderError("视觉分析主情绪不是最高分");
+  }
   return {
-    subjectType: item.subjectType as SceneAnalysis["subjectType"],
-    subjectLabel: item.subjectLabel.trim().slice(0, 30),
-    setting: item.setting as SceneAnalysis["setting"],
-    time: item.time as SceneAnalysis["time"],
-    environment: item.environment as SceneAnalysis["environment"],
-    closeUp: item.closeUp,
-    atmosphere: {
-      warm: boundedNumber(atmosphere.warm, "atmosphere.warm"),
-      bright: boundedNumber(atmosphere.bright, "atmosphere.bright"),
-      active: boundedNumber(atmosphere.active, "atmosphere.active"),
-      cinematic: boundedNumber(atmosphere.cinematic, "atmosphere.cinematic"),
-      modern: boundedNumber(atmosphere.modern, "atmosphere.modern"),
+    semantics: {
+      event,
+      eventLabel: textField(semantics.eventLabel, "semantics.eventLabel", 24),
+      subjects: textList(semantics.subjects, "semantics.subjects", 1, 6),
+      scene: textList(semantics.scene, "semantics.scene", 1, 6),
+      objects: textList(semantics.objects, "semantics.objects", 0, 8),
+      lighting: textList(semantics.lighting, "semantics.lighting", 1, 6),
     },
+    mood: {
+      primary: primary as MoodCategory,
+      secondary: secondary as MoodCategory[],
+      scores,
+    },
+    evidence: textList(item.evidence, "evidence", 1, 8),
   };
 }
 
@@ -140,7 +225,12 @@ export function createDashScopeProviders(
                 role: "system",
                 content: [{
                   type: "text",
-                  text: "只分析图片中可见内容，禁止猜测人物身份、地点或不可见信息。",
+                  text: [
+                    `你正在执行 ${SCENE_ANALYSIS_VERSION} 画面分析。`,
+                    "只描述图片中可见的信息，禁止猜测人物身份、具体地点、人物关系或不可见故事。",
+                    "事件语义与情绪必须分开判断；题材不能直接决定情绪。",
+                    "情绪允许多标签，但每个标签都必须有光线、色调、人物状态、动作、构图或环境等可见证据。",
+                  ].join(""),
                 }],
               },
               {
@@ -150,12 +240,18 @@ export function createDashScopeProviders(
                   {
                     type: "text",
                     text: [
-                      "返回 JSON，不要 Markdown。字段：",
-                      "subjectType: portrait|object|landscape|food|pet|group|document|other；",
-                      "subjectLabel: 简短中文主体名，无法识别写“无法识别”；",
-                      "setting: indoor|outdoor|unknown；time: day|night|unknown；",
-                      "environment: city|nature|mixed|unknown；closeUp: boolean；",
-                      "atmosphere: warm, bright, active, cinematic, modern，均为 0 到 1。",
+                      "只返回严格 JSON，不要 Markdown，也不要增加字段。",
+                      "结构为：",
+                      '{"semantics":{"event":"snake_case英文事件代码，无法确定写unknown","eventLabel":"简短中文事件名，无法确定写无明确事件","subjects":["可见主体"],"scene":["可见场景"],"objects":["关键物体，可为空"],"lighting":["光线和明暗"]},',
+                      '"mood":{"primary":"唯一主情绪","secondary":["0到2个次情绪"],"scores":{"阳光青春":0,"温柔治愈":0,"甜美元气":0,"浪漫松弛":0,"清冷高级":0,"怀旧伤感":0,"酷燃热血":0}},',
+                      '"evidence":["支持语义和情绪判断的可见证据"]}。',
+                      "七类分数相互独立且都为 0 到 1，不要求总和为 1；primary 必须是最高分。",
+                      "阳光青春=明亮朝气、成长伙伴；温柔治愈=温暖安心、陪伴细腻；",
+                      "甜美元气=可爱俏皮、轻快活泼；浪漫松弛=唯美自在、心动自由；",
+                      "清冷高级=克制疏离、简约冷感；怀旧伤感=回忆告别、遗憾孤独；",
+                      "酷燃热血=自信力量、速度激情。",
+                      "例如学士服、校园和毕业合影可支持 graduation_photo/毕业照事件，",
+                      "但主情绪仍须依据实际光线、人物状态和构图在阳光青春或怀旧伤感等类别中判断。",
                     ].join(""),
                   },
                 ],
@@ -225,7 +321,7 @@ export function createDashScopeProviders(
             parameters: {
               top_n: candidates.length,
               return_documents: false,
-              instruct: "Rank by visual-semantic similarity, including subject, scene, composition, color and atmosphere.",
+              instruct: "Rank complete images by visible subject, event, scene, composition, color, lighting and seven-category mood similarity.",
             },
           },
           signal,

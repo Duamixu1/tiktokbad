@@ -24,7 +24,7 @@ npm run ai:smoke
 npm run dev
 ```
 
-`ai:index` 会读取 `public/media/catalog/catalog.json` 中每篇作品的 1～3 个权威分析样本，调用真实图片向量和场景分析 API，并将索引写入被 Git 忽略的 `data/ai-index/index.json`。样本与标注未变化时会复用已有结果；执行中断时保留同目录断点，成功后自动清理；模型、向量维度或采样配置变化时拒绝混用。
+`ai:index` 会读取 `public/media/catalog/catalog.json` 中每篇作品的 1～3 个权威分析样本，为每张样本分别调用真实图片向量和场景分析 API，保存事件语义、七类情绪分布与可见证据，并将索引写入被 Git 忽略的 `data/ai-index/index.json`。样本与标注未变化时会复用已有结果；执行中断时保留同目录断点，成功后自动清理；模型、分析结构、向量维度或采样配置变化时拒绝混用。
 
 普通开发检查不访问公网，也不需要 API Key。`media:check` 只在本机具备原始媒体时执行，`ai:index:check` 只在已经生成本地索引时执行：
 

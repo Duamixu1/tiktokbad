@@ -36,9 +36,29 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 {
   "requestId": "req-001",
   "queryAnalysis": {
-    "subjectType": "object",
-    "subjectLabel": "水杯",
-    "summary": "检测到以水杯为主体的随手拍，目前音乐馆暂无强相关匹配；以下为相对接近结果。"
+    "semantics": {
+      "event": "drink_still_life",
+      "eventLabel": "饮品静物",
+      "subjects": ["饮品"],
+      "scene": ["室内", "桌面"],
+      "objects": ["玻璃杯"],
+      "lighting": ["柔光"]
+    },
+    "mood": {
+      "primary": "清冷高级",
+      "secondary": ["温柔治愈"],
+      "scores": {
+        "阳光青春": 0.08,
+        "温柔治愈": 0.46,
+        "甜美元气": 0.12,
+        "浪漫松弛": 0.28,
+        "清冷高级": 0.82,
+        "怀旧伤感": 0.18,
+        "酷燃热血": 0.03
+      }
+    },
+    "evidence": ["透明玻璃杯", "低饱和桌面", "柔和侧光"],
+    "summary": "检测到饮品静物，主情绪为清冷高级；目前音乐馆暂无强相关匹配，以下为相对接近结果。"
   },
   "lowConfidence": true,
   "totalLibraryWorks": 7,
@@ -52,9 +72,9 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
       "breakdown": {
         "visual": 52,
         "rerank": 44,
-        "atmosphere": 51
+        "mood": 51
       },
-      "reason": "主体不同，冷色、安静氛围相近",
+      "reason": "饮品画面元素相近，清冷高级情绪相近",
       "coverUrl": "/media/catalog/work-003/poster.jpg",
       "music": {
         "id": "music-003",
@@ -75,7 +95,8 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 - `breakdown.visual` 和 `breakdown.rerank` 均来自 `matchedSampleId`，不得分别取不同样本的最高值，也不得因无关 supporting 样本参与平均而降低。
 - 按未取整综合分降序排列；综合分完全相同时按 `workId` 升序，`matchScore` 是其取整展示值。
 - `breakdown` 三项和 `matchScore` 均为 `0–100` 整数。
-- 综合分为 `35% 视觉 + 50% 精排 + 15% 氛围`；它是产品分，不是统计概率。
+- `queryAnalysis` 必须包含事件语义、七类情绪完整分布和可见画面证据；七类情绪键固定且分数均在 `[0,1]`。
+- 综合分为 `35% 视觉 + 50% 精排 + 15% 七类情绪相似度`；它是产品分，不是统计概率。
 - 最高分低于 60 时 `lowConfidence=true`，但仍返回全部相对接近结果。
 - 理由由结构化场景标签模板生成，不允许模型自由编造。
 - Provider 或索引失败时返回明确错误，前端展示重试，不返回静态替代结果。

@@ -31,5 +31,5 @@ if (result.returnedCount !== libraryWorkIds.length || !result.items[0]) {
   throw new Error("真实 API smoke test 未返回完整结果");
 }
 console.log(
-  `真实 API smoke test 通过：${result.returnedCount} 篇；Top 1 ${result.items[0].workId}；${result.items[0].matchScore} 分；主体 ${result.queryAnalysis.subjectLabel}`,
+  `真实 API smoke test 通过：${result.returnedCount} 篇；Top 1 ${result.items[0].workId}；${result.items[0].matchScore} 分；事件 ${result.queryAnalysis.semantics.eventLabel}；主情绪 ${result.queryAnalysis.mood.primary}`,
 );

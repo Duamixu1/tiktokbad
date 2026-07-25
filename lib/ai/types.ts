@@ -1,29 +1,31 @@
-export type SubjectType =
-  | "portrait"
-  | "object"
-  | "landscape"
-  | "food"
-  | "pet"
-  | "group"
-  | "document"
-  | "other";
+export const SCENE_ANALYSIS_VERSION = "scene-analysis-v2" as const;
+export const MOOD_CATEGORIES = [
+  "阳光青春",
+  "温柔治愈",
+  "甜美元气",
+  "浪漫松弛",
+  "清冷高级",
+  "怀旧伤感",
+  "酷燃热血",
+] as const;
 
-export type Atmosphere = {
-  warm: number;
-  bright: number;
-  active: number;
-  cinematic: number;
-  modern: number;
-};
+export type MoodCategory = typeof MOOD_CATEGORIES[number];
 
 export type SceneAnalysis = {
-  subjectType: SubjectType;
-  subjectLabel: string;
-  setting: "indoor" | "outdoor" | "unknown";
-  time: "day" | "night" | "unknown";
-  environment: "city" | "nature" | "mixed" | "unknown";
-  closeUp: boolean;
-  atmosphere: Atmosphere;
+  semantics: {
+    event: string;
+    eventLabel: string;
+    subjects: string[];
+    scene: string[];
+    objects: string[];
+    lighting: string[];
+  };
+  mood: {
+    primary: MoodCategory;
+    secondary: MoodCategory[];
+    scores: Record<MoodCategory, number>;
+  };
+  evidence: string[];
 };
 
 export type ImageInput = {
@@ -104,6 +106,7 @@ export type IndexedSample = {
   assetPath: string;
   sha256: string;
   vector: number[];
+  profile: SceneAnalysis;
 };
 
 export type IndexedWork = {
@@ -112,17 +115,16 @@ export type IndexedWork = {
   primarySampleId: string;
   primarySampleSha256: string;
   sampleIds: string[];
-  vector: number[];
-  profile: SceneAnalysis;
 };
 
 export type AiIndex = {
-  version: 2;
+  version: 3;
   catalogVersion: number;
   catalogGeneratedAt: string;
   samplingConfigHash: string;
   generatedAt: string;
   analysisModel: string;
+  analysisSchemaVersion: typeof SCENE_ANALYSIS_VERSION;
   embeddingModel: string;
   dimension: number;
   samples: IndexedSample[];
@@ -131,11 +133,7 @@ export type AiIndex = {
 
 export type RecommendationResult = {
   requestId: string;
-  queryAnalysis: {
-    subjectType: string;
-    subjectLabel: string;
-    summary: string;
-  };
+  queryAnalysis: SceneAnalysis & { summary: string };
   lowConfidence: boolean;
   totalLibraryWorks: number;
   returnedCount: number;
@@ -147,7 +145,7 @@ export type RecommendationResult = {
     breakdown: {
       visual: number;
       rerank: number;
-      atmosphere: number;
+      mood: number;
     };
     reason: string;
     coverUrl: string;

@@ -8,6 +8,15 @@ export type RecommendationMusic = {
   previewUrl: string;
 };
 
+export type MoodCategory =
+  | "阳光青春"
+  | "温柔治愈"
+  | "甜美元气"
+  | "浪漫松弛"
+  | "清冷高级"
+  | "怀旧伤感"
+  | "酷燃热血";
+
 export type RecommendationItem = {
   rank: number;
   workId: string;
@@ -16,7 +25,7 @@ export type RecommendationItem = {
   breakdown: {
     visual: number;
     rerank: number;
-    atmosphere: number;
+    mood: number;
   };
   reason: string;
   coverUrl: string;
@@ -26,9 +35,21 @@ export type RecommendationItem = {
 export type RecommendationResponse = {
   requestId: string;
   queryAnalysis: {
-    subjectType: string;
-    subjectLabel: string;
     summary: string;
+    semantics?: {
+      event: string;
+      eventLabel: string;
+      subjects: string[];
+      scene: string[];
+      objects: string[];
+      lighting: string[];
+    };
+    mood?: {
+      primary: MoodCategory;
+      secondary: MoodCategory[];
+      scores: Record<MoodCategory, number>;
+    };
+    evidence?: string[];
   };
   lowConfidence: boolean;
   totalLibraryWorks: number;

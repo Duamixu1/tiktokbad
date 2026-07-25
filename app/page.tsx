@@ -93,8 +93,6 @@ function emptyLibraryRecommendation(): RecommendationResponse {
   return {
     requestId: "empty-library",
     queryAnalysis: {
-      subjectType: "other",
-      subjectLabel: "未分析",
       summary: "音乐馆还没有收藏作品，先收藏图文后再进行视觉匹配。",
     },
     lowConfidence: true,
