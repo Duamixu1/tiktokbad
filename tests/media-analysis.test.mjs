@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+async function json(path) {
+  return JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
+}
+
+test("uses one explicit primary analysis sample for every current work", async () => {
+  const source = await json("../media/catalog-source.json");
+  assert.equal(source.version, 2);
+  assert.equal(source.works.length, 33);
+
+  for (const work of source.works) {
+    assert.equal(work.analysis.contentType, "single_image");
+    assert.equal(work.analysis.samples.length, 1);
+    assert.equal(
+      work.analysis.samples.filter((sample) => sample.role === "primary").length,
+      1,
+    );
+  }
+});
+
+test("generated catalog uses authoritative samples and sampling hashes", async () => {
+  const catalog = await json("../public/media/catalog/catalog.json");
+  assert.equal(catalog.version, 3);
+  assert.match(catalog.samplingConfigHash, /^[a-f0-9]{64}$/);
+  assert.equal(catalog.works.length, 33);
+
+  const sampleIds = new Set();
+  for (const work of catalog.works) {
+    assert.match(work.analysis.samplingConfigHash, /^[a-f0-9]{64}$/);
+    assert.ok(work.analysis.samples.length >= 1);
+    assert.ok(work.analysis.samples.length <= 3);
+    assert.equal(
+      work.analysis.samples.filter((sample) => sample.role === "primary").length,
+      1,
+    );
+    for (const sample of work.analysis.samples) {
+      assert.equal(sampleIds.has(sample.sampleId), false);
+      sampleIds.add(sample.sampleId);
+      assert.match(sample.assetPath, /\/analysis\/sample-\d{2}\.jpg$/);
+    }
+    assert.equal("frames" in work, false);
+  }
+  assert.equal(sampleIds.size, 33);
+});
+
+test("media tooling exposes fallback sampling and contact sheets", async () => {
+  const [script, packageJson] = await Promise.all([
+    readFile(new URL("../scripts/prepare-media.mjs", import.meta.url), "utf8"),
+    json("../package.json"),
+  ]);
+
+  assert.match(script, /duration \* 0\.2/);
+  assert.match(script, /duration \* 0\.5/);
+  assert.match(script, /duration \* 0\.8/);
+  assert.match(script, /回退到 20%、50%、80% 三帧/);
+  assert.match(script, /samplingConfigHash/);
+  assert.match(script, /--contact-sheets/);
+  assert.equal(
+    packageJson.scripts["media:contact-sheet"],
+    "node scripts/prepare-media.mjs --contact-sheets",
+  );
+});

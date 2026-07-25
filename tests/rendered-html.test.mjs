@@ -1,41 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
-
-async function render() {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
-
-  return worker.fetch(
-    new Request("http://localhost/", {
-      headers: { accept: "text/html" },
-    }),
-    {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil() {},
-      passThroughOnException() {},
-    },
-  );
-}
-
-test("server-renders the music assistant demo shell", async () => {
-  const response = await render();
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
-
-  const html = await response.text();
-  assert.match(html, /<title>抖音音乐小助手 · Demo<\/title>/);
-  assert.match(html, /src="\/media\/example-web\.m4v"/);
-  assert.match(html, /aria-label="收藏作品"/);
-  assert.match(html, /aria-label="收藏到音乐馆"/);
-  assert.match(html, /aria-label="主导航"/);
-  assert.doesNotMatch(html, /codex-preview|Your site is taking shape/);
-});
 
 test("keeps the mobile shell full-screen and the two favorites independent", async () => {
   const [css, page, layout] = await Promise.all([
@@ -52,8 +17,74 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
     css,
     /\.swipe-hint\s*\{[^}]*bottom:\s*calc\(70px \+ env\(safe-area-inset-bottom\)\);[^}]*z-index:\s*6;/s,
   );
-  assert.match(page, /isFavorited:\s*boolean/);
-  assert.match(page, /isCollected:\s*boolean/);
-  assert.match(page, /aria-label=\{state\.isFavorited \? "取消收藏作品" : "收藏作品"\}/);
-  assert.match(page, /aria-label=\{state\.isCollected \? "取消收藏到音乐馆" : "收藏到音乐馆"\}/);
+  assert.match(page, /favoriteWorkIds:\s*string\[\]/);
+  assert.match(page, /libraryWorkIds:\s*string\[\]/);
+  assert.match(page, /aria-label=\{isFavorited \? "取消收藏作品" : "收藏作品"\}/);
+  assert.match(page, /aria-label=\{isCollected \? "取消收藏到音乐馆" : "收藏到音乐馆"\}/);
+  assert.match(css, /\.feed-video,[\s\S]*\.feed-poster\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/);
+  assert.match(css, /\.feed-media\s*\{[^}]*align-items:\s*center;[^}]*background:\s*#000;/s);
+  assert.match(css, /\.feed-scroll\s*\{[^}]*scroll-snap-type:\s*y mandatory;/s);
+  assert.match(page, /Math\.abs\(index - activeIndex\) <= 1/);
+});
+
+test("uses a real camera and calls the same-origin recommendation route", async () => {
+  const [page, client, route] = await Promise.all([
+    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../lib/recommendations.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/recommendations/route.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(page, /navigator\.mediaDevices\.getUserMedia/);
+  assert.match(page, /facingMode:\s*\{\s*ideal:\s*facingMode/);
+  assert.match(page, /setFacingMode\(\(current\)/);
+  assert.match(page, /canvas\.toBlob\(/);
+  assert.match(page, /1280\s*\/\s*Math\.max\(width,\s*height\)/);
+  assert.match(page, /capture="environment"/);
+  assert.equal(page.match(/src: "\/media\/presets\/portrait-placeholder\.jpg"/g)?.length, 3);
+  assert.match(page, /正在理解画面/);
+  assert.match(page, /automaticRecommendationRequests/);
+  assert.match(page, /匹配 \{String\(result\.rank\)\.padStart\(2, "0"\)\}/);
+  assert.doesNotMatch(page, /setTimeout\(\(\) => setMode\("results"\)/);
+  assert.doesNotMatch(page, /TOP \{result\.rank\}/);
+  assert.match(client, /form\.append\("image"/);
+  assert.match(client, /form\.append\("libraryWorkIds"/);
+  assert.match(client, /fetch\("\/api\/recommendations"/);
+  assert.match(route, /MAX_IMAGE_BYTES = 2 \* 1024 \* 1024/);
+  assert.match(route, /matchRecommendations/);
+  assert.match(route, /loadValidatedAiIndex/);
+  assert.doesNotMatch(route, /MATCHING_API_URL|MATCHING_API_KEY|\/v1\/match/);
+});
+
+test("uses native Next.js scripts without legacy deployment runtimes", async () => {
+  const packageJson = JSON.parse(
+    await readFile(new URL("../package.json", import.meta.url), "utf8"),
+  );
+  assert.equal(packageJson.scripts.dev, "next dev");
+  assert.equal(packageJson.scripts.build, "next build");
+  assert.equal(packageJson.scripts.start, "next start");
+  assert.doesNotMatch(packageJson.scripts.test, /vinext|dist\/server/);
+  for (const dependency of [
+    "vinext",
+    "vite",
+    "wrangler",
+    "@cloudflare/vite-plugin",
+    "@vitejs/plugin-react",
+    "@vitejs/plugin-rsc",
+    "react-server-dom-webpack",
+  ]) {
+    assert.equal(packageJson.dependencies?.[dependency], undefined);
+    assert.equal(packageJson.devDependencies?.[dependency], undefined);
+  }
+
+  for (const legacyPath of [
+    "../.openai/hosting.json",
+    "../vite.config.ts",
+    "../worker",
+    "../build/sites-vite-plugin.ts",
+    "../vercel.json",
+    "../.vercelignore",
+    "../services/matcher",
+  ]) {
+    await assert.rejects(access(new URL(legacyPath, import.meta.url)));
+  }
 });

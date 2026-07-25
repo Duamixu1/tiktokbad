@@ -1,62 +1,97 @@
 # 抖音音乐小助手 H5 Demo
 
-手机竖屏优先的产品演示，用静态数据和浏览器本地状态模拟“浏览图文 → 收藏到音乐馆 → 发布作品 → AI 推荐音乐 → 发布成功”的完整闭环。
+手机竖屏优先的产品演示，支持“浏览作品 → 收藏到音乐馆 → 网页拍照 → 视觉语义推荐 → 选择音乐 → 发布成功”的闭环。
 
-- 在线演示：[douyin-phi-drab.vercel.app](https://douyin-phi-drab.vercel.app/)
-- 当前阶段：纯前端 Demo，不接入抖音、账号、数据库或真实 AI
-- 状态保存：仅使用 `localStorage`，不同设备之间不会同步
+当前版本包含 33 条真实视频 Feed、相机式发布入口、人工可控的媒体分析采样管线，以及由 Next.js 服务端调用阿里云百炼视觉模型的真实推荐链路。收藏和发布状态仍只保存在本机 `localStorage`，不包含账号、数据库、抖音接口或正式发布能力。
 
 ## 本地开发
 
-需要 Node.js `>=22.13.0`。
+日常开发需要 Node.js `>=22.13.0`；只有重新处理原始媒体时才需要 FFmpeg。
 
 ```bash
 npm install
+cp .env.example .env.local
+```
+
+仓库已包含网页播放所需的优化媒体。只有拿到共享的原始 `video/`、`name/`、`photo/` 素材并需要重新转码或选帧时，才运行 `npm run media:prepare`。
+
+在 `.env.local` 中填写 `DASHSCOPE_API_KEY`，然后生成本地向量索引：
+
+```bash
+npm run ai:index
+npm run ai:index:check
+npm run ai:smoke
 npm run dev
 ```
 
-常用检查：
+`ai:index` 会读取 `public/media/catalog/catalog.json` 中每篇作品的 1～3 个权威分析样本，调用真实图片向量和场景分析 API，并将索引写入被 Git 忽略的 `data/ai-index/index.json`。样本与标注未变化时会复用已有结果；执行中断时保留同目录断点，成功后自动清理；模型、向量维度或采样配置变化时拒绝混用。
+
+普通开发检查不访问公网，也不需要 API Key；其中 `media:check` 只在本机具备原始媒体时执行：
 
 ```bash
+npm run media:check
 npm run lint
 npm test
-npm run build:vercel
+npm run build
+git diff --check
 ```
 
-`npm test` 会先生成 Sites/vinext 构建，再检查服务端渲染结果和关键移动端样式。Vercel 使用 `npm run build:vercel`。
+`npm run ai:smoke` 是唯一面向开发者的真实在线链路检查；它会使用网页压缩后的预设样片和少量馆藏作品执行一次完整推荐。
 
 ## 项目结构
 
 ```text
 app/
-  page.tsx          单页演示状态机、静态作品及音乐数据
-  globals.css       手机画布、页面及弹层样式
-  layout.tsx        页面元数据和移动端 viewport
-docs/
-  architecture.md   当前架构和前后端协作边界
-  api-contract.md   下一阶段建议的 HTTP 接口契约
-public/media/       已压缩的演示视频和封面
-tests/              构建产物与关键交互结构检查
-worker/             Sites/vinext 运行入口
+  page.tsx                    单页状态机、Feed、相机和音乐交互
+  api/recommendations/        同源图片校验与服务端匹配
+lib/
+  ai/                         能力拆分的 Provider、索引读取和匹配器
+  media-catalog.ts            媒体目录加载
+scripts/
+  prepare-media.mjs           视频转码、权威采样、联系表、封面和音频生成
+  ai-index.ts                 增量生成离线向量索引
+  ai-index-check.ts           校验索引与媒体是否一致
+  ai-smoke.ts                 真实托管 API 冒烟测试
+media/catalog-source.json     作品信息及权威分析样本配置
+media/contact-sheets/         人工选帧联系表，不提交
+public/media/                 网页视频、封面、分析样本和音频
+data/ai-index/                本地生成的 AI 索引，不提交
+docs/                         架构与 HTTP 契约
+tests/                        不访问公网的单元和结构测试
 ```
 
-原始 `example.mp4` 仅作为本地素材保留并已加入 `.gitignore`；网页加载的是 `public/media/example-web.m4v`。
+原始 `video/`、`name/`、`photo/` 保留在本机或团队共享盘，不进入普通 Git 历史；体积较小的网页优化媒体位于 `public/media/catalog/` 并随代码提交，使新成员克隆后可直接浏览 Feed。媒体处理与 AI 索引仍是两条独立的增量流程。
 
-## 两人协作建议
+## 标注分析样本
 
-- 前端负责 `app/`、浏览器状态、交互和样式。
-- 后端优先在同一仓库的 `app/api/` 中实现接口，按 [`docs/api-contract.md`](docs/api-contract.md) 对接；不要让页面直接依赖数据库代码。
-- 一项功能一个分支，通过 Pull Request 合并；提交前至少运行 `npm run lint` 和 `npm test`。
-- 接入真实后端时，先新增一个薄的 API client，再逐步替换 `page.tsx` 中的静态数据和 `localStorage`，无需重写页面状态机。
-
-详细决策见 [`docs/architecture.md`](docs/architecture.md)。
-
-## 部署
-
-Vercel 是对外演示的主部署：
+先生成某篇作品的缩略图联系表：
 
 ```bash
-vercel --prod
+npm run media:contact-sheet -- --work=12
 ```
 
-项目同时保留 `.openai/hosting.json` 和 vinext 配置，以便继续通过 Sites 构建和部署。
+在 `media/contact-sheets/work-012/index.html` 查看明确时间点，再编辑 `media/catalog-source.json`。`single_image` 只能配置 1 张；`multi_image` 和 `video_style` 配置 2～3 张；每篇必须且只能有一个 `primary`。有原图时使用 `{ "source": "image", "path": "项目内图片路径" }`，否则使用 `{ "source": "video", "timestampSeconds": 12.5 }`。修改后依次运行：
+
+```bash
+npm run media:prepare
+npm run ai:index
+```
+
+只会重建受影响作品的分析图、向量与场景分析。未写 `analysis` 的新作品会警告并暂时采用视频 20%、50%、80% 三帧；该回退不应代替人工标注。
+
+## AI 与隐私边界
+
+- 浏览器只请求同源 `POST /api/recommendations`，看不到 API Key。
+- Next.js 服务端不把用户照片写入磁盘、索引或持久缓存。
+- 照片会被发送给 `.env.local` 中配置的第三方 AI API 进行分析、向量化和精排；第三方如何处理数据以其服务条款为准。
+- 任何 API 或索引失败都会返回明确错误，前端不会伪造推荐结果。
+- 预设照片未来可以缓存真实 API 结果；用户拍摄照片不得进入持久缓存。
+
+## 两人协作
+
+- 前端主要负责 `app/page.tsx`、浏览器状态、相机交互和样式。
+- 后端主要负责 `app/api/`、`lib/ai/`、索引脚本及 [`docs/api-contract.md`](docs/api-contract.md)。
+- 页面不直接导入 AI Provider；接口字段变化先同步契约和 mock 测试。
+- 本地生产模式使用 `npm run build && npm run start`。
+
+详细设计见 [`docs/architecture.md`](docs/architecture.md)。

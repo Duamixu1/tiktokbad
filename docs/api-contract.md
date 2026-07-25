@@ -1,8 +1,8 @@
-# HTTP API 契约草案
+# HTTP API 契约
 
-本文描述下一阶段的前后端协作边界，接口尚未实现。路径以同仓库的 Next Route Handlers 为例；若后端独立部署，只需替换 API base URL。
+浏览器只访问同源 Next Route Handler。服务端校验请求、读取本地向量索引，并按能力调用所配置的第三方 AI API。
 
-所有响应使用 JSON。失败响应统一为：
+所有失败响应使用：
 
 ```json
 {
@@ -13,87 +13,92 @@
 }
 ```
 
-## 音乐馆
+## `POST /api/recommendations`
 
-### `GET /api/library`
+请求为 `multipart/form-data`：
 
-返回当前用户收藏的图文作品及其音乐：
+```text
+image: JPEG | PNG | WebP，必填且最大 2MB
+source: camera | preset
+libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
+```
+
+约束：
+
+- `libraryWorkIds` 去重后最多 100 个，只允许 `work-NNN` 格式。
+- 空馆藏返回 `LIBRARY_EMPTY`；前端正常情况下会直接展示空状态而不请求。
+- 目录中不存在的作品返回 `UNKNOWN_LIBRARY_WORK`。
+- 图片只在请求内存中处理，不写入磁盘或持久缓存。
+
+成功响应：
 
 ```json
 {
-  "items": [
-    {
-      "workId": "work-001",
-      "title": "把今天的温柔装进相册里",
-      "coverUrl": "https://cdn.example.com/work-001.jpg",
-      "music": {
-        "id": "music-01",
-        "title": "晚风收藏家",
-        "artist": "Lumi",
-        "durationSeconds": 166,
-        "previewUrl": "https://cdn.example.com/music-01.mp3"
-      }
-    }
-  ]
-}
-```
-
-### `POST /api/library`
-
-请求：
-
-```json
-{ "workId": "work-001" }
-```
-
-重复收藏应返回成功，避免用户重复点击产生错误。
-
-### `DELETE /api/library/:workId`
-
-移除一条收藏。目标不存在时也应返回成功。
-
-## AI 音乐推荐
-
-### `POST /api/recommendations`
-
-请求：
-
-```json
-{
-  "imageUrls": ["https://cdn.example.com/upload/image-01.jpg"],
-  "limit": 10
-}
-```
-
-响应：
-
-```json
-{
+  "requestId": "req-001",
+  "queryAnalysis": {
+    "subjectType": "object",
+    "subjectLabel": "水杯",
+    "summary": "检测到以水杯为主体的随手拍，目前音乐馆暂无强相关匹配；以下为相对接近结果。"
+  },
+  "lowConfidence": true,
+  "totalLibraryWorks": 7,
+  "returnedCount": 7,
   "items": [
     {
       "rank": 1,
-      "match": 98,
-      "reason": "柔和光线与松弛叙事高度契合",
+      "workId": "work-003",
+      "matchedSampleId": "work-003-sample-01",
+      "matchScore": 48,
+      "breakdown": {
+        "visual": 52,
+        "rerank": 44,
+        "atmosphere": 51
+      },
+      "reason": "主体不同，冷色、安静氛围相近",
+      "coverUrl": "/media/catalog/work-003/poster.jpg",
       "music": {
-        "id": "music-01",
-        "title": "晚风收藏家",
-        "artist": "Lumi",
+        "id": "music-003",
+        "title": "Bunny2oneKiss7的原声",
+        "artist": "Bunny2oneKiss7",
         "durationSeconds": 166,
-        "coverUrl": "https://cdn.example.com/music-01.jpg",
-        "previewUrl": "https://cdn.example.com/music-01.mp3"
+        "previewUrl": "/media/catalog/work-003/audio.m4a"
       }
     }
   ]
 }
 ```
 
-`match` 为 `0–100` 的演示评分，`items` 按匹配度降序排列。首版可同步返回；只有真实推理稳定超过普通 HTTP 超时时间后，再引入任务 ID 和轮询。
+响应保证：
+
+- `returnedCount === totalLibraryWorks`，返回当前有效收藏范围内的全部作品。
+- 每个作品只占一个结果；`matchedSampleId` 是最相近的权威分析样本。
+- 按 `matchScore` 降序、`workId` 升序稳定排列。
+- `breakdown` 三项和 `matchScore` 均为 `0–100` 整数。
+- 综合分为 `35% 视觉 + 50% 精排 + 15% 氛围`；它是产品分，不是统计概率。
+- 最高分低于 60 时 `lowConfidence=true`，但仍返回全部相对接近结果。
+- 理由由结构化场景标签模板生成，不允许模型自由编造。
+- Provider 或索引失败时返回明确错误，前端展示重试，不返回静态替代结果。
+
+常见错误：
+
+| HTTP | code | 含义 |
+|---|---|---|
+| 400 | `IMAGE_REQUIRED` / `INVALID_LIBRARY` | 请求字段错误 |
+| 413 | `IMAGE_TOO_LARGE` | 图片超过 2MB |
+| 415 | `UNSUPPORTED_IMAGE` | 图片格式不支持 |
+| 503 | `SERVICE_NOT_CONFIGURED` | 服务端缺少 AI 配置 |
+| 503 | `INDEX_NOT_READY` | 本地索引不存在、过期或配置不匹配 |
+| 502 | `AI_PROVIDER_ERROR` | 第三方 AI API 调用失败 |
+| 422 | `MATCHING_FAILED` | 匹配数据不完整或无法计算 |
+
+## 隐私说明
+
+本项目服务端不保存用户照片，但会把照片以内存/Base64 形式发送给所配置的第三方 AI API，用于场景分析、图片向量和候选精排。第三方的数据使用与保留策略以其服务条款为准。
 
 ## 尚未确定
 
 - 登录方式及用户身份字段
 - 抖音授权和正式发布接口
-- 上传凭证、文件大小与格式限制
-- 分页策略和数据保留周期
+- 服务端用户音乐馆持久化
 
 这些信息确定后再扩展契约，避免前后端各自猜测。
