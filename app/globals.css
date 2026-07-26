@@ -2567,6 +2567,10 @@ video {
   box-shadow: 0 20px 46px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 44 85 / 0.22);
 }
 
+.result-carousel .vinyl.is-playing {
+  animation-duration: 6s;
+}
+
 .result-vinyl-wrap {
   position: relative;
   display: block;
