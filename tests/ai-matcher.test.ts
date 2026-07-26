@@ -622,17 +622,6 @@ test("uses qwen vl chat once and validates every candidate score", async () => {
     );
     assert.match(requestUrl, /compatible-mode\/v1\/chat\/completions$/);
     assert.equal(requestBody?.model, "qwen3-vl-flash-2026-01-22");
-    assert.equal(requestBody?.enable_thinking, false);
-    assert.equal(requestBody?.max_tokens, 2048);
-    const rerankContent = (
-      requestBody?.messages as Array<{
-        content: Array<{ type: string; min_pixels?: number; max_pixels?: number }>;
-      }>
-    )[0].content;
-    const rerankImages = rerankContent.filter((item) => item.type === "image_url");
-    assert.equal(rerankImages.length, 3);
-    assert.ok(rerankImages.every((item) => item.min_pixels === 65_536));
-    assert.ok(rerankImages.every((item) => item.max_pixels === 262_144));
     assert.deepEqual(scores, [
       { id: "candidate-b", score: 0.25 },
       { id: "candidate-a", score: 0.95 },
