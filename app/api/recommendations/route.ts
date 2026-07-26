@@ -53,11 +53,11 @@ export async function POST(request: Request) {
   if (image.size > MAX_IMAGE_BYTES) {
     return errorResponse(413, "IMAGE_TOO_LARGE", "照片不能超过 2MB");
   }
-  if (source !== "camera" && source !== "preset") {
+  if (source !== "camera" && source !== "preset" && source !== "upload") {
     return errorResponse(400, "INVALID_SOURCE", "照片来源无效");
   }
   if (typeof rawLibraryWorkIds !== "string") {
-    return errorResponse(400, "LIBRARY_REQUIRED", "缺少音乐馆收藏范围");
+    return errorResponse(400, "LIBRARY_REQUIRED", "缺少音爆馆收藏范围");
   }
 
   let libraryWorkIds: string[];
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     if (!Array.isArray(parsed)) throw new Error();
     libraryWorkIds = [...new Set(parsed)];
   } catch {
-    return errorResponse(400, "INVALID_LIBRARY", "音乐馆收藏范围无效");
+    return errorResponse(400, "INVALID_LIBRARY", "音爆馆收藏范围无效");
   }
   if (
     libraryWorkIds.length > MAX_LIBRARY_WORKS ||
@@ -74,10 +74,10 @@ export async function POST(request: Request) {
       (workId) => typeof workId !== "string" || !WORK_ID_PATTERN.test(workId),
     )
   ) {
-    return errorResponse(400, "INVALID_LIBRARY", "音乐馆收藏范围无效");
+    return errorResponse(400, "INVALID_LIBRARY", "音爆馆收藏范围无效");
   }
   if (libraryWorkIds.length === 0) {
-    return errorResponse(400, "LIBRARY_EMPTY", "音乐馆暂无收藏作品");
+    return errorResponse(400, "LIBRARY_EMPTY", "音爆馆暂无收藏作品");
   }
 
   try {
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     const catalog = await loadCatalog();
     const knownWorkIds = new Set(catalog.works.map((work) => work.workId));
     if (libraryWorkIds.some((workId) => !knownWorkIds.has(workId))) {
-      return errorResponse(400, "UNKNOWN_LIBRARY_WORK", "音乐馆包含未知作品");
+      return errorResponse(400, "UNKNOWN_LIBRARY_WORK", "音爆馆包含未知作品");
     }
     const index = await loadValidatedAiIndex(config, catalog);
     const query: ImageInput = {

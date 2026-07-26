@@ -2,13 +2,15 @@
 
 ## 运行要求
 
-项目使用原生 Next.js App Router，需要支持 Node.js `>=22.13.0` 和 Route Handler 的运行环境：
+项目使用原生 Next.js App Router，需要支持 Node.js `>=22.13.0`、FFmpeg 和 Route Handler 的运行环境：
 
 ```bash
 npm install
 npm run build
 npm run start
 ```
+
+仓库 Dockerfile 已在运行镜像中安装 FFmpeg，用于把用户照片与目录 AAC 原声合成为请求级 MP4。非 Docker 部署必须确保 `ffmpeg` 位于服务进程的 `PATH`；生成文件只使用操作系统临时目录并在请求结束时删除。
 
 `public/media/catalog/` 和 `public/media/presets/photo-1.jpg`～`photo-3.jpg` 已随 Git 提交，普通克隆和构建可以直接展示 43 条视频 Feed 并使用 3 张固定演示照片。原始 `video/`、`name/` 不参与运行时部署。
 
@@ -22,10 +24,10 @@ npm run start
 | `AI_ANALYSIS_PROVIDER` | `dashscope` | 当前只支持 `dashscope` |
 | `AI_EMBEDDING_PROVIDER` | `dashscope` | 当前只支持 `dashscope` |
 | `AI_RERANK_PROVIDER` | `dashscope` | 当前只支持 `dashscope` |
-| `AI_ANALYSIS_MODEL` | `qwen3-vl-flash` | 场景分析模型 |
+| `AI_ANALYSIS_MODEL` | `qwen3-vl-flash-2026-01-22` | 场景分析模型 |
 | `AI_EMBEDDING_MODEL` | `qwen3-vl-embedding` | 图片向量模型 |
 | `AI_EMBEDDING_DIMENSION` | `1024` | 必须与索引维度一致 |
-| `AI_RERANK_MODEL` | `qwen3-vl-flash` | 多图视觉语义精排模型；不得配置为付费专用的 `qwen3-vl-rerank` |
+| `AI_RERANK_MODEL` | `qwen3-vl-flash-2026-01-22` | 多图视觉语义精排模型；不得配置为付费专用的 `qwen3-vl-rerank` |
 | `AI_INDEX_PATH` | `data/ai-index/index.json` | 运行时索引路径 |
 | `DASHSCOPE_BASE_URL` | `https://dashscope.aliyuncs.com` | 百炼区域端点 |
 
@@ -63,7 +65,7 @@ npm run ai:index
 npm run ai:index:check
 ```
 
-`ai:smoke` 默认把第一篇作品的权威样本原帧放回全部 43 篇作品中检索；追加 `-- --representative` 后会检查 7 个固定代表样本。每个用例都要求原作品 Top 1、视觉分 100、综合分不低于 95。命令会调用真实 DashScope API 并消耗配额。当前精排复用 `qwen3-vl-flash` 的独立免费额度，但该额度有有效期和用量上限；比赛前应在百炼控制台确认剩余额度。
+`ai:smoke` 默认把第一篇作品的权威样本原帧放回全部 43 篇作品中检索；追加 `-- --representative` 后会检查 7 个固定代表样本。每个用例都要求原作品 Top 1、视觉分 100、综合分不低于 95。命令会调用真实 DashScope API 并消耗配额。当前精排使用 `qwen3-vl-flash-2026-01-22` 的独立免费额度，但该额度有有效期和用量上限；比赛前应在百炼控制台确认剩余额度。
 
 ## 部署验收
 

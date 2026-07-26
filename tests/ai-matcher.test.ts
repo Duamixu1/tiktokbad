@@ -427,7 +427,7 @@ test("validates provider configuration and structured scene output", () => {
   );
   assert.equal(
     getAiConfig({ DASHSCOPE_API_KEY: "test-key" }).rerankModel,
-    "qwen3-vl-flash",
+    "qwen3-vl-flash-2026-01-22",
   );
   assert.throws(
     () =>
@@ -522,7 +522,7 @@ test("repairs one structurally invalid provider response without exposing it", a
     AI_ANALYSIS_MODEL: "analysis",
     AI_EMBEDDING_MODEL: "embedding",
     AI_EMBEDDING_DIMENSION: "2",
-    AI_RERANK_MODEL: "qwen3-vl-flash",
+    AI_RERANK_MODEL: "qwen3-vl-flash-2026-01-22",
   });
   const originalFetch = globalThis.fetch;
   let calls = 0;
@@ -588,7 +588,7 @@ test("uses qwen vl chat once and validates every candidate score", async () => {
     AI_ANALYSIS_MODEL: "analysis",
     AI_EMBEDDING_MODEL: "embedding",
     AI_EMBEDDING_DIMENSION: "2",
-    AI_RERANK_MODEL: "qwen3-vl-flash",
+    AI_RERANK_MODEL: "qwen3-vl-flash-2026-01-22",
   });
   const originalFetch = globalThis.fetch;
   let requestUrl = "";
@@ -621,7 +621,7 @@ test("uses qwen vl chat once and validates every candidate score", async () => {
       ],
     );
     assert.match(requestUrl, /compatible-mode\/v1\/chat\/completions$/);
-    assert.equal(requestBody?.model, "qwen3-vl-flash");
+    assert.equal(requestBody?.model, "qwen3-vl-flash-2026-01-22");
     assert.deepEqual(scores, [
       { id: "candidate-b", score: 0.25 },
       { id: "candidate-a", score: 0.95 },

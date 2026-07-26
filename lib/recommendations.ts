@@ -1,4 +1,4 @@
-export type PhotoSource = "camera" | "preset";
+export type PhotoSource = "camera" | "preset" | "upload";
 
 export type RecommendationMusic = {
   id: string;

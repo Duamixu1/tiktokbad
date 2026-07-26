@@ -43,10 +43,10 @@ export function getAiConfig(
   if (!Number.isInteger(embeddingDimension) || embeddingDimension <= 0) {
     throw new AiConfigError("AI_EMBEDDING_DIMENSION 必须是正整数");
   }
-  const rerankModel = env.AI_RERANK_MODEL || "qwen3-vl-flash";
+  const rerankModel = env.AI_RERANK_MODEL || "qwen3-vl-flash-2026-01-22";
   if (rerankModel.includes("rerank")) {
     throw new AiConfigError(
-      "已停用付费专用精排模型，请将 AI_RERANK_MODEL 设为 qwen3-vl-flash",
+      "已停用付费专用精排模型，请将 AI_RERANK_MODEL 设为 qwen3-vl-flash-2026-01-22",
     );
   }
 
@@ -57,7 +57,7 @@ export function getAiConfig(
     dashscopeApiKey: apiKey,
     dashscopeBaseUrl: (env.DASHSCOPE_BASE_URL || "https://dashscope.aliyuncs.com")
       .replace(/\/+$/, ""),
-    analysisModel: env.AI_ANALYSIS_MODEL || "qwen3-vl-flash",
+    analysisModel: env.AI_ANALYSIS_MODEL || "qwen3-vl-flash-2026-01-22",
     embeddingModel: env.AI_EMBEDDING_MODEL || "qwen3-vl-embedding",
     embeddingDimension,
     rerankModel,

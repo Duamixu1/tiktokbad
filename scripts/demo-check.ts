@@ -13,10 +13,10 @@ import { loadLocalEnv } from "./ai-env.ts";
 const EXPECTED_WORKS = 43;
 const EXPECTED_SAMPLES = 49;
 const FROZEN_MODELS = {
-  analysis: "qwen3-vl-flash",
+  analysis: "qwen3-vl-flash-2026-01-22",
   embedding: "qwen3-vl-embedding",
   dimension: 1024,
-  rerank: "qwen3-vl-flash",
+  rerank: "qwen3-vl-flash-2026-01-22",
 } as const;
 
 type RuntimeCatalogWork = CatalogWork & {
