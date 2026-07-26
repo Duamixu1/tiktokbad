@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import "@/features/music-world/styles.css";
 import "./music-routes.css";
 
 export const metadata: Metadata = {

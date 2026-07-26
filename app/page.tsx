@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   type PhotoSource,
   type RecommendationItem,
@@ -16,6 +17,7 @@ type Screen =
   | "profile"
   | "functions"
   | "library"
+  | "music"
   | "create"
   | "review"
   | "success";
@@ -91,6 +93,16 @@ const PRESET_PHOTOS = [
   { id: "photo-02", src: "/media/presets/photo-2.jpg", label: "毕业人像" },
   { id: "photo-03", src: "/media/presets/photo-3.jpg", label: "园林人像" },
 ] as const;
+
+const EmbeddedMusicWorld = dynamic(
+  () => import("@/features/music-world/pages/MusicLibrary").then(
+    (module) => module.MusicLibrary,
+  ),
+  {
+    ssr: false,
+    loading: () => <div className="embedded-music-loading">正在打开音乐世界…</div>,
+  },
+);
 
 function emptyLibraryRecommendation(): RecommendationResponse {
   return {
@@ -697,10 +709,14 @@ function LibraryScreen({
       <button type="button" className="ghost-home-button" onClick={() => onNavigate("feed")}>
         {count ? "返回首页继续浏览" : "去首页收藏"}
       </button>
-      <a className="enter-music-world-button" href="/music">
+      <button
+        type="button"
+        className="enter-music-world-button"
+        onClick={() => onNavigate("music")}
+      >
         进入音乐世界
         <span aria-hidden="true">→</span>
-      </a>
+      </button>
       <span className="library-version">音乐馆 · 预览版</span>
     </section>
   );
@@ -1769,6 +1785,9 @@ export default function Home() {
         {screen === "functions" && <FunctionsScreen onNavigate={navigate} />}
         {screen === "library" && (
           <LibraryScreen collectedWorks={collectedWorks} onNavigate={navigate} />
+        )}
+        {screen === "music" && (
+          <EmbeddedMusicWorld onExit={() => navigate("library")} />
         )}
         {screen === "create" && (
           <CameraScreen

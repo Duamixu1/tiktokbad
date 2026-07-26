@@ -77,6 +77,26 @@
   text-shadow: 0 2px 16px rgba(48, 21, 8, .35);
 }
 
+.music-world-exit {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: 16px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 50%;
+  color: #fffaf3;
+  background: rgba(45, 20, 12, .3);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.music-world-exit + .eyebrow {
+  padding-left: 40px;
+}
+
 .eyebrow {
   margin: 0 0 8px;
   color: rgba(255, 249, 239, .72);

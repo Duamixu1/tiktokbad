@@ -5,7 +5,11 @@ import { IslandWorld } from './IslandWorld'
 import { InspirationCalendarPage } from './InspirationCalendarPage'
 import { useMusicWorldNavigation } from '../hooks/useMusicWorldNavigation'
 
-export function MusicLibrary() {
+type MusicLibraryProps = {
+  onExit?: () => void
+}
+
+export function MusicLibrary({ onExit }: MusicLibraryProps) {
   const navigation = useMusicWorldNavigation()
   const { selectedBook, view, selectBook } = navigation
 
@@ -22,6 +26,16 @@ export function MusicLibrary() {
           <img className="plant-decor" src="/music-world/backgrounds/graceful_trailing_green_houseplant.png" alt="" />
 
           <header className="hero">
+            {onExit && (
+              <button
+                className="music-world-exit"
+                type="button"
+                onClick={onExit}
+                aria-label="返回音乐馆"
+              >
+                ←
+              </button>
+            )}
             <p className="eyebrow">YINBO · YOUR MUSIC WORLD</p>
             <h1 className="library-tagline">收藏的每段旋律，都有自己的栖息地</h1>
           </header>
