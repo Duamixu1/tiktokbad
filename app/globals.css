@@ -2503,25 +2503,6 @@ video {
   place-items: center;
 }
 
-.result-confidence {
-  position: absolute;
-  top: max(62px, calc(env(safe-area-inset-top) + 52px));
-  right: 18px;
-  left: 18px;
-  z-index: 7;
-  margin: 0;
-  padding: 8px 11px;
-  border: 1px solid rgb(255 205 102 / 0.28);
-  border-radius: 12px;
-  color: #fff2ce;
-  font-size: 10px;
-  line-height: 1.4;
-  text-align: center;
-  background: rgb(34 27 12 / 0.58);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
-  backdrop-filter: blur(16px);
-}
-
 .result-carousel {
   display: flex;
   min-height: 0;

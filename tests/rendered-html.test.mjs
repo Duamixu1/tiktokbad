@@ -115,7 +115,7 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.doesNotMatch(page, /rank-badge|String\(result\.rank\)\.padStart/);
   assert.match(page, /\/media\/vinyl\/work-/);
   assert.match(page, /hasRecommendationResults/);
-  assert.match(page, /暂无强相关匹配，以下为相对接近结果/);
+  assert.doesNotMatch(page, /暂无强相关匹配|相对接近结果/);
   assert.doesNotMatch(page, /AI MATCH · 真实分析|视觉 \{result\.breakdown\.visual\}/);
   assert.doesNotMatch(page, /setTimeout\(\(\) => setMode\("results"\)/);
   assert.doesNotMatch(page, /scanTimer/);

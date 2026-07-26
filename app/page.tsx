@@ -1543,9 +1543,6 @@ function MusicPicker({
 
         {mode === "results" && (
           <div className="ai-results">
-            {hasRecommendationResults && recommendations?.lowConfidence && (
-              <p className="result-confidence">暂无强相关匹配，以下为相对接近结果</p>
-            )}
             {recommendations?.items.length ? (
               <div
                 className="result-carousel"

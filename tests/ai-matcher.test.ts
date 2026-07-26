@@ -224,6 +224,25 @@ test("returns every requested work in stable score order", async () => {
   assert.match(result.items[0].reason, /事件相近/);
 });
 
+test("keeps low-confidence results without negative fallback copy", async () => {
+  const providers = mockProviders();
+  providers.embedding.embedImage = async () => [0, 1];
+  providers.rerank.rerankImages = async (_image, candidates) =>
+    candidates.map((candidate) => ({ id: candidate.id, score: 0 }));
+
+  const result = await matchRecommendations({
+    query,
+    libraryWorkIds: ["work-001"],
+    catalog,
+    index,
+    providers,
+    loadAsset: async () => query,
+  });
+
+  assert.equal(result.lowConfidence, true);
+  assert.doesNotMatch(result.queryAnalysis.summary, /暂无强相关匹配|相对接近结果/);
+});
+
 test("does not dilute a matching full image with unrelated supporting samples", async () => {
   const dilutedIndex: AiIndex = {
     ...index,

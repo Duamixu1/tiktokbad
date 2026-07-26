@@ -58,14 +58,11 @@ function moodSimilarity(query: SceneAnalysis, candidate: SceneAnalysis) {
   return clamp01(1 - difference / MOOD_CATEGORIES.length);
 }
 
-function analysisSummary(analysis: SceneAnalysis, lowConfidence: boolean) {
+function analysisSummary(analysis: SceneAnalysis) {
   const subject = analysis.semantics.event === "unknown"
     ? analysis.semantics.subjects.slice(0, 2).join("、")
     : analysis.semantics.eventLabel;
   const description = subject || "当前画面";
-  if (lowConfidence) {
-    return `检测到${description}，主情绪为${analysis.mood.primary}；目前音爆馆暂无强相关匹配，以下为相对接近结果。`;
-  }
   return `检测到${description}，主情绪为${analysis.mood.primary}；已找到画面语义与氛围相近的收藏作品。`;
 }
 
@@ -257,7 +254,7 @@ export async function matchRecommendations(options: {
     requestId: `req-${randomUUID()}`,
     queryAnalysis: {
       ...analysis,
-      summary: analysisSummary(analysis, lowConfidence),
+      summary: analysisSummary(analysis),
     },
     lowConfidence,
     totalLibraryWorks: requestedIds.length,
