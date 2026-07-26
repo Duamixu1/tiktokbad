@@ -39,7 +39,7 @@
   width: 100%;
   max-width: 460px;
   height: 100dvh;
-  min-height: 640px;
+  min-height: 0;
   margin-inline: auto;
   overflow: hidden;
   background: #a96c4c;
@@ -384,7 +384,7 @@
   width: 100%;
   max-width: 460px;
   height: 100dvh;
-  min-height: 640px;
+  min-height: 0;
   grid-template-rows: auto auto auto minmax(0, 1fr);
   margin-inline: auto;
   overflow: hidden;
@@ -1505,7 +1505,7 @@
   width: 100%;
   max-width: 460px;
   height: 100dvh;
-  min-height: 640px;
+  min-height: 0;
   margin-inline: auto;
   overflow: hidden;
   background: #f7cde2;

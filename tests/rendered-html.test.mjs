@@ -12,7 +12,7 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(layout, /viewportFit:\s*"cover"/);
   assert.match(css, /@media \(max-width:\s*520px\)/);
   assert.match(css, /\.app-stage\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;/s);
-  assert.match(css, /\.phone-shell\s*\{[^}]*height:\s*100%;[^}]*min-height:\s*0;/s);
+  assert.match(css, /\.phone-shell\s*\{[^}]*height:\s*100dvh;[^}]*min-height:\s*0;/s);
   assert.match(css, /\.picker-backdrop\.has-results\s*\{[^}]*background:\s*rgb\(0 0 0 \/ 0\.14\);/s);
   assert.match(css, /\.picker-backdrop\.is-scanning\s*\{[^}]*background:\s*transparent;/s);
   assert.match(css, /\.music-picker\.result-picker\s*\{[^}]*height:\s*100%;[^}]*background:\s*transparent;/s);
@@ -52,7 +52,7 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(page, /className="library-function"/);
   assert.match(page, /<strong>私密作品<\/strong>/);
   assert.match(page, /发布你的第一条作品/);
-  assert.match(css, /\.feed-video,[\s\S]*\.feed-poster\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/);
+  assert.match(css, /\.feed-video,[\s\S]*\.feed-poster\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*object-fit:\s*cover;/);
   assert.match(css, /\.feed-media\s*\{[^}]*align-items:\s*center;[^}]*background:\s*#000;/s);
   assert.match(css, /\.feed-scroll\s*\{[^}]*scroll-snap-type:\s*y mandatory;/s);
   assert.match(page, /INITIAL_FEED_VIDEO_COUNT = 2/);
@@ -68,6 +68,57 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(css, /\.camera-album-button span\s*\{[^}]*url\("\/media\/presets\/photo-1\.jpg"\)/s);
   assert.doesNotMatch(css, /portrait-warm\.jpg/);
   assert.doesNotMatch(css, /\.camera-gallery small/);
+});
+
+test("configures an installable portrait PWA and native-like browser behavior", async () => {
+  const [layout, client, css, manifestSource, serviceWorker] = await Promise.all([
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/mobile-experience.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"),
+    readFile(new URL("../public/sw.js", import.meta.url), "utf8"),
+  ]);
+  const manifest = JSON.parse(manifestSource);
+
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.orientation, "portrait-primary");
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.scope, "/");
+  assert.equal(manifest.theme_color, "#0e0f12");
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512"));
+  assert.ok(manifest.icons.some((icon) => icon.purpose === "maskable"));
+
+  assert.match(layout, /manifest:\s*"\/manifest\.webmanifest"/);
+  assert.match(layout, /appleWebApp:\s*\{/);
+  assert.match(layout, /statusBarStyle:\s*"black-translucent"/);
+  assert.match(layout, /"apple-mobile-web-app-capable":\s*"yes"/);
+  assert.match(layout, /apple-touch-icon\.png/);
+  assert.match(client, /display-mode: standalone/);
+  assert.match(client, /standalone === true/);
+  assert.match(client, /添加到主屏幕/);
+  assert.match(client, /serviceWorker\.register\("\/sw\.js"\)/);
+  assert.match(serviceWorker, /addEventListener\("fetch"/);
+
+  assert.match(css, /height:\s*100dvh/);
+  assert.match(css, /overscroll-behavior:\s*none/);
+  assert.match(css, /-webkit-touch-callout:\s*none/);
+  assert.match(css, /user-select:\s*none/);
+  assert.match(css, /@media \(orientation:\s*landscape\) and \(max-width:\s*1000px\) and \(max-height:\s*600px\)/);
+  assert.match(css, /\.orientation-guard\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*10000;/s);
+  assert.match(css, /safe-area-inset-top/);
+  assert.match(css, /safe-area-inset-right/);
+  assert.match(css, /safe-area-inset-bottom/);
+  assert.match(css, /safe-area-inset-left/);
+
+  for (const icon of [
+    "../public/icons/icon-192.png",
+    "../public/icons/icon-512.png",
+    "../public/icons/icon-maskable-512.png",
+    "../public/icons/apple-touch-icon.png",
+  ]) {
+    await access(new URL(icon, import.meta.url));
+  }
 });
 
 test("keeps the music world immersive and the collection grid inside the viewport", async () => {
