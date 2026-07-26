@@ -12,9 +12,14 @@ import {
 import { createAiProviders } from "@/lib/ai";
 import {
   AiMatchError,
+  MATCH_ALGORITHM_VERSION,
   matchRecommendations,
 } from "@/lib/ai/matcher";
 import { AiProviderError } from "@/lib/ai/providers/dashscope";
+import {
+  recommendationCacheKey,
+  RecommendationResultCache,
+} from "@/lib/ai/recommendation-cache";
 import type { ImageInput } from "@/lib/ai/types";
 
 export const runtime = "nodejs";
@@ -28,6 +33,7 @@ const ALLOWED_IMAGE_TYPES = new Set<ImageInput["mimeType"]>([
   "image/webp",
 ]);
 const WORK_ID_PATTERN = /^work-\d{3}$/;
+const recommendationCache = new RecommendationResultCache();
 
 function errorResponse(status: number, code: string, message: string) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -92,6 +98,14 @@ export async function POST(request: Request) {
       bytes: new Uint8Array(await image.arrayBuffer()),
       mimeType: image.type as ImageInput["mimeType"],
     };
+    const cacheKey = recommendationCacheKey({
+      query,
+      libraryWorkIds,
+      index,
+      algorithmVersion: MATCH_ALGORITHM_VERSION,
+    });
+    const cached = recommendationCache.get(cacheKey);
+    if (cached) return NextResponse.json(cached);
     const result = await matchRecommendations({
       query,
       libraryWorkIds,
@@ -103,6 +117,7 @@ export async function POST(request: Request) {
         AbortSignal.timeout(RECOMMENDATION_TIMEOUT_MS),
       ]),
     });
+    recommendationCache.set(cacheKey, result);
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof AiConfigError) {

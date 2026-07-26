@@ -207,7 +207,7 @@ async function buildEvaluationCases(
         }],
         acceptance: {
           expectedWorkId: sample.workId,
-          expectedVisualScore: 100,
+          expectedRetrievalScore: 100,
         },
         repeatCount: 1,
       }));
@@ -485,7 +485,7 @@ const configuration: EvaluationReport["configuration"] = {
   embeddingModel: config.embeddingModel,
   embeddingDimension: config.embeddingDimension,
   rerankModel: config.rerankModel,
-  scoreFormula: "0.35 × visual + 0.50 × rerank + 0.15 × seven-category mood",
+  scoreFormula: "0.30 × subject/style + 0.20 × theme/outfit + 0.20 × scene/event + 0.15 × visual tone + 0.15 × mood；image vector only prefilters Top 12 works",
   selectedSuites: suites,
 };
 const datasetIdentity: EvaluationReport["dataset"] = {

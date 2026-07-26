@@ -23,8 +23,11 @@ export type RecommendationItem = {
   matchedSampleId: string;
   matchScore: number;
   breakdown: {
-    visual: number;
-    rerank: number;
+    retrieval: number;
+    subjectStyle: number;
+    themeOutfit: number;
+    sceneEvent: number;
+    visualTone: number;
     mood: number;
   };
   reason: string;

@@ -45,6 +45,16 @@ const query: ImageInput = {
   bytes: new Uint8Array([9]),
   mimeType: "image/jpeg",
 };
+
+function dimensions(score: number) {
+  return {
+    subjectStyle: score,
+    themeOutfit: score,
+    sceneEvent: score,
+    visualTone: score,
+    mood: score,
+  };
+}
 const catalog: MediaCatalog = {
   version: 3,
   generatedAt: "catalog-time",
@@ -198,7 +208,7 @@ function mockProviders(): AiProviders {
       async rerankImages(_query, candidates) {
         return candidates.map((candidate) => ({
           id: candidate.id,
-          score: candidate.id.startsWith("sample-1") ? 0.9 : 0.2,
+          dimensions: dimensions(candidate.id.startsWith("sample-1") ? 0.9 : 0.2),
         }));
       },
     },
@@ -228,7 +238,7 @@ test("keeps low-confidence results without negative fallback copy", async () => 
   const providers = mockProviders();
   providers.embedding.embedImage = async () => [0, 1];
   providers.rerank.rerankImages = async (_image, candidates) =>
-    candidates.map((candidate) => ({ id: candidate.id, score: 0 }));
+    candidates.map((candidate) => ({ id: candidate.id, dimensions: dimensions(0) }));
 
   const result = await matchRecommendations({
     query,
@@ -241,6 +251,40 @@ test("keeps low-confidence results without negative fallback copy", async () => 
 
   assert.equal(result.lowConfidence, true);
   assert.doesNotMatch(result.queryAnalysis.summary, /暂无强相关匹配|相对接近结果/);
+});
+
+test("computes the absolute score from the five fixed dimensions", async () => {
+  const providers = mockProviders();
+  providers.rerank.rerankImages = async (_image, candidates) =>
+    candidates.map((candidate) => ({
+      id: candidate.id,
+      dimensions: {
+        subjectStyle: 1,
+        themeOutfit: 0.8,
+        sceneEvent: 0.6,
+        visualTone: 0.4,
+        mood: 0.2,
+      },
+    }));
+
+  const result = await matchRecommendations({
+    query,
+    libraryWorkIds: ["work-001"],
+    catalog,
+    index,
+    providers,
+    loadAsset: async () => query,
+  });
+
+  assert.equal(result.items[0].matchScore, 67);
+  assert.deepEqual(result.items[0].breakdown, {
+    retrieval: 100,
+    subjectStyle: 100,
+    themeOutfit: 80,
+    sceneEvent: 60,
+    visualTone: 40,
+    mood: 20,
+  });
 });
 
 test("does not dilute a matching full image with unrelated supporting samples", async () => {
@@ -256,7 +300,7 @@ test("does not dilute a matching full image with unrelated supporting samples", 
   providers.rerank.rerankImages = async (_image, candidates) =>
     candidates.map((candidate) => ({
       id: candidate.id,
-      score: candidate.id === "sample-1a" ? 0.9 : 0.1,
+      dimensions: dimensions(candidate.id === "sample-1a" ? 0.9 : 0.1),
     }));
 
   const result = await matchRecommendations({
@@ -270,11 +314,14 @@ test("does not dilute a matching full image with unrelated supporting samples", 
 
   assert.equal(result.items[0].matchedSampleId, "sample-1a");
   assert.deepEqual(result.items[0].breakdown, {
-    visual: 100,
-    rerank: 90,
-    mood: 100,
+    retrieval: 100,
+    subjectStyle: 90,
+    themeOutfit: 90,
+    sceneEvent: 90,
+    visualTone: 90,
+    mood: 90,
   });
-  assert.equal(result.items[0].matchScore, 95);
+  assert.equal(result.items[0].matchScore, 90);
 });
 
 test("returns every score component from one best full-image sample", async () => {
@@ -290,7 +337,7 @@ test("returns every score component from one best full-image sample", async () =
   providers.rerank.rerankImages = async (_image, candidates) =>
     candidates.map((candidate) => ({
       id: candidate.id,
-      score: candidate.id === "sample-1b" ? 0.9 : 0.1,
+      dimensions: dimensions(candidate.id === "sample-1b" ? 0.9 : 0.1),
     }));
 
   const result = await matchRecommendations({
@@ -304,11 +351,14 @@ test("returns every score component from one best full-image sample", async () =
 
   assert.equal(result.items[0].matchedSampleId, "sample-1b");
   assert.deepEqual(result.items[0].breakdown, {
-    visual: 90,
-    rerank: 90,
-    mood: 100,
+    retrieval: 90,
+    subjectStyle: 90,
+    themeOutfit: 90,
+    sceneEvent: 90,
+    visualTone: 90,
+    mood: 90,
   });
-  assert.equal(result.items[0].matchScore, 92);
+  assert.equal(result.items[0].matchScore, 90);
 });
 
 test("rejects unknown library works before provider calls", async () => {
@@ -352,7 +402,381 @@ test("waits for both initial provider calls before reporting a failure", async (
   assert.equal(embeddingFinished, true);
 });
 
-test("reranks all fixed 43 works and 49 samples in one request", async () => {
+test("waits for query analysis and supplies profiles to the Top 12 rerank", async () => {
+  const providers = mockProviders();
+  let rerankStarted = false;
+  providers.analysis.analyzeImage = async () => {
+    await Promise.resolve();
+    assert.equal(rerankStarted, false);
+    return analysis;
+  };
+  providers.rerank.rerankImages = async (
+    _image,
+    candidates,
+    _signal,
+    queryProfile,
+  ) => {
+    rerankStarted = true;
+    assert.equal(queryProfile, analysis);
+    assert.ok(candidates.every((candidate) => candidate.profile));
+    return candidates.map((candidate) => ({
+      id: candidate.id,
+      dimensions: dimensions(0.9),
+    }));
+  };
+
+  const result = await matchRecommendations({
+    query,
+    libraryWorkIds: ["work-001"],
+    catalog,
+    index,
+    providers,
+    loadAsset: async () => query,
+  });
+
+  assert.equal(rerankStarted, true);
+  assert.equal(result.items[0].matchScore, 90);
+});
+
+test("recalls semantic candidates and caps beach or group contradictions", async () => {
+  const schoolPortrait: SceneAnalysis = {
+    ...analysis,
+    semantics: {
+      event: "outdoor_portrait",
+      eventLabel: "户外写真",
+      subjects: ["年轻女性"],
+      scene: ["户外树林", "绿树"],
+      objects: ["水手服", "校服", "红色领结"],
+      lighting: ["明亮日光"],
+    },
+    mood: {
+      ...analysis.mood,
+      primary: "甜美元气",
+      secondary: ["阳光青春"],
+      scores: {
+        "阳光青春": 0.9,
+        "温柔治愈": 0.4,
+        "甜美元气": 0.95,
+        "浪漫松弛": 0.5,
+        "清冷高级": 0.05,
+        "怀旧伤感": 0.02,
+        "酷燃热血": 0.03,
+      },
+    },
+    evidence: ["单人水手服少女站在明亮绿树前"],
+  };
+  const profiles: Record<string, SceneAnalysis> = {
+    "work-001": {
+      ...schoolPortrait,
+      semantics: {
+        ...schoolPortrait.semantics,
+        scene: ["海滩", "海洋"],
+        objects: ["黄色比基尼", "草帽"],
+      },
+      evidence: ["单人泳装女性在海滩阳光下"],
+    },
+    "work-015": {
+      ...schoolPortrait,
+      semantics: {
+        ...schoolPortrait.semantics,
+        subjects: ["青年男性"],
+        scene: ["海上游艇"],
+        objects: ["蓝色衬衫", "浅色长裤", "金属栏杆"],
+      },
+      evidence: ["男生坐在游艇上，背景是海面与远处船只"],
+    },
+    "work-028": {
+      ...schoolPortrait,
+      semantics: {
+        ...schoolPortrait.semantics,
+        scene: ["室内走廊"],
+        objects: ["校服", "书包", "领结", "格子裙"],
+      },
+    },
+    "work-034": {
+      ...schoolPortrait,
+      semantics: {
+        ...schoolPortrait.semantics,
+        subjects: ["金发洛丽塔风格虚拟人物"],
+        scene: ["户外草坪", "绿植"],
+        objects: ["白色洛丽塔裙装", "粉色蕾丝帽"],
+      },
+      evidence: ["阳光下的甜美虚拟少女"],
+    },
+    "work-035": {
+      ...schoolPortrait,
+      semantics: {
+        ...schoolPortrait.semantics,
+        event: "graduation_photo",
+        eventLabel: "毕业照",
+        subjects: ["四名青年学生"],
+        scene: ["户外校园广场"],
+        objects: ["学士服", "学位帽"],
+      },
+      evidence: ["四人毕业合影"],
+    },
+    "work-036": {
+      ...schoolPortrait,
+      semantics: {
+        ...schoolPortrait.semantics,
+        scene: ["户外林荫小径"],
+        objects: ["浅蓝色蕾丝连衣裙", "草帽"],
+      },
+      evidence: ["林荫下的甜美单人写真"],
+    },
+  };
+  for (let position = 2; position <= 10; position += 1) {
+    const workId = `work-${String(position).padStart(3, "0")}`;
+    if (profiles[workId]) continue;
+    profiles[workId] = landscapeAnalysis;
+  }
+  const workIds = Object.keys(profiles);
+  const regressionCatalog: MediaCatalog = {
+    version: 3,
+    generatedAt: "catalog-time",
+    samplingConfigHash: "catalog-sampling",
+    works: workIds.map((workId) => ({
+      workId,
+      cover: { assetPath: `${workId}.jpg`, url: `/${workId}.jpg` },
+      analysis: {
+        contentType: "single_image",
+        samplingConfigHash: workId,
+        fallback: false,
+        samples: [{
+          sampleId: `${workId}-sample`,
+          source: "image",
+          role: "primary",
+          assetPath: `${workId}.jpg`,
+          url: `/${workId}.jpg`,
+        }],
+      },
+      music: {
+        id: workId,
+        title: workId,
+        artist: workId,
+        durationSeconds: 10,
+        previewUrl: `/${workId}.m4a`,
+      },
+    })),
+  };
+  const regressionIndex: AiIndex = {
+    ...index,
+    samples: workIds.map((workId) => ({
+      sampleId: `${workId}-sample`,
+      workId,
+      assetPath: `${workId}.jpg`,
+      sha256: workId,
+      vector: workId === "work-028" || workId === "work-034"
+        ? [0, 1]
+        : ["work-001", "work-015", "work-035", "work-036"].includes(workId)
+          ? [1, 0]
+          : [1, 0.2],
+      profile: profiles[workId],
+    })),
+    works: workIds.map((workId) => ({
+      workId,
+      samplingConfigHash: workId,
+      primarySampleId: `${workId}-sample`,
+      primarySampleSha256: workId,
+      sampleIds: [`${workId}-sample`],
+    })),
+  };
+  const providers = mockProviders();
+  providers.analysis.analyzeImage = async () => schoolPortrait;
+  providers.rerank.rerankImages = async (_image, candidates) =>
+    candidates.map((candidate) => ({
+      id: candidate.id,
+      dimensions: dimensions(
+        ["work-001", "work-015", "work-028", "work-034", "work-035", "work-036"].some(
+            (workId) => candidate.id.startsWith(workId),
+          )
+          ? 0.95
+          : 0.2,
+      ),
+    }));
+
+  const result = await matchRecommendations({
+    query,
+    libraryWorkIds: workIds,
+    catalog: regressionCatalog,
+    index: regressionIndex,
+    providers,
+    loadAsset: async () => query,
+  });
+
+  assert.ok(result.items.some((item) => item.workId === "work-034"));
+  assert.deepEqual(
+    result.items.slice(0, 3).map((item) => item.workId),
+    ["work-028", "work-036", "work-034"],
+  );
+  assert.equal(
+    result.items.find((item) => item.workId === "work-001")?.matchScore,
+    69,
+  );
+  assert.ok(
+    (result.items.find((item) => item.workId === "work-035")?.matchScore ?? 100) <=
+      69,
+  );
+  assert.ok(
+    (result.items.find((item) => item.workId === "work-015")?.matchScore ?? 100) <=
+      69,
+  );
+});
+
+test("prioritizes eastern garden scenes over school or graduation portraits", async () => {
+  const gardenPortrait: SceneAnalysis = {
+    ...analysis,
+    semantics: {
+      event: "garden_travel",
+      eventLabel: "园林旅行",
+      subjects: ["青年男性"],
+      scene: ["江南园林", "户外庭院", "绿树"],
+      objects: ["月洞门", "中式窗棂", "红灯笼"],
+      lighting: ["树荫下的柔和日光"],
+    },
+    mood: {
+      ...analysis.mood,
+      primary: "温柔治愈",
+      secondary: ["浪漫松弛"],
+      scores: {
+        "阳光青春": 0.35,
+        "温柔治愈": 0.9,
+        "甜美元气": 0.1,
+        "浪漫松弛": 0.8,
+        "清冷高级": 0.3,
+        "怀旧伤感": 0.2,
+        "酷燃热血": 0.05,
+      },
+    },
+    evidence: ["男生在江南园林月洞门前自拍，环境安静自然"],
+  };
+  const gardenProfiles: Record<string, SceneAnalysis> = {
+    "work-028": {
+      ...gardenPortrait,
+      semantics: {
+        ...gardenPortrait.semantics,
+        subjects: ["女生"],
+        scene: ["室内走廊", "窗边"],
+        objects: ["校服", "书包", "格子裙"],
+      },
+      evidence: ["女生在校园走廊穿校服拍照"],
+    },
+    "work-038": {
+      ...gardenPortrait,
+      semantics: {
+        ...gardenPortrait.semantics,
+        event: "graduation_photo",
+        eventLabel: "毕业照",
+        scene: ["校园户外"],
+        objects: ["学士服", "学位帽"],
+      },
+      evidence: ["男生在校园拍毕业照"],
+    },
+    "work-040": {
+      ...gardenPortrait,
+      semantics: {
+        ...gardenPortrait.semantics,
+        subjects: ["女性"],
+        scene: ["中式亭台", "荷塘", "绿树"],
+        objects: ["长裙", "团扇"],
+      },
+      evidence: ["女性坐在中式亭台中，背景是荷塘绿树"],
+    },
+    "work-041": {
+      ...gardenPortrait,
+      semantics: {
+        ...gardenPortrait.semantics,
+        scene: ["湖边树林", "绿树"],
+        objects: ["双肩包"],
+      },
+      evidence: ["男生在安静的绿色山水间旅行"],
+    },
+    "work-043": {
+      ...gardenPortrait,
+      semantics: {
+        ...gardenPortrait.semantics,
+        scene: ["中式亭台", "江边"],
+        objects: ["亭子", "石栏杆", "飞檐"],
+      },
+      evidence: ["男生倚靠中式亭台的石栏杆"],
+    },
+  };
+  const workIds = Object.keys(gardenProfiles);
+  const gardenCatalog: MediaCatalog = {
+    version: 3,
+    generatedAt: "catalog-time",
+    samplingConfigHash: "catalog-sampling",
+    works: workIds.map((workId) => ({
+      workId,
+      cover: { assetPath: `${workId}.jpg`, url: `/${workId}.jpg` },
+      analysis: {
+        contentType: "single_image",
+        samplingConfigHash: workId,
+        fallback: false,
+        samples: [{
+          sampleId: `${workId}-sample`,
+          source: "image",
+          role: "primary",
+          assetPath: `${workId}.jpg`,
+          url: `/${workId}.jpg`,
+        }],
+      },
+      music: {
+        id: workId,
+        title: workId,
+        artist: workId,
+        durationSeconds: 10,
+        previewUrl: `/${workId}.m4a`,
+      },
+    })),
+  };
+  const gardenIndex: AiIndex = {
+    ...index,
+    samples: workIds.map((workId) => ({
+      sampleId: `${workId}-sample`,
+      workId,
+      assetPath: `${workId}.jpg`,
+      sha256: workId,
+      vector: [1, 0],
+      profile: gardenProfiles[workId],
+    })),
+    works: workIds.map((workId) => ({
+      workId,
+      samplingConfigHash: workId,
+      primarySampleId: `${workId}-sample`,
+      primarySampleSha256: workId,
+      sampleIds: [`${workId}-sample`],
+    })),
+  };
+  const providers = mockProviders();
+  providers.analysis.analyzeImage = async () => gardenPortrait;
+  providers.rerank.rerankImages = async (_image, candidates) =>
+    candidates.map((candidate) => ({
+      id: candidate.id,
+      dimensions: dimensions(0.95),
+    }));
+
+  const result = await matchRecommendations({
+    query,
+    libraryWorkIds: workIds,
+    catalog: gardenCatalog,
+    index: gardenIndex,
+    providers,
+    loadAsset: async () => query,
+  });
+
+  assert.deepEqual(
+    result.items.slice(0, 3).map((item) => item.workId),
+    ["work-041", "work-043", "work-040"],
+  );
+  assert.ok(
+    result.items
+      .filter((item) => item.workId === "work-028" || item.workId === "work-038")
+      .every((item) => item.matchScore <= 69),
+  );
+});
+
+test("prefilters fixed library to 12 works before one rerank request", async () => {
   const works: MediaCatalog["works"] = Array.from({ length: 43 }, (_, indexPosition) => {
     const number = String(indexPosition + 1).padStart(3, "0");
     const primary = {
@@ -423,7 +847,10 @@ test("reranks all fixed 43 works and 49 samples in one request", async () => {
   const providers = mockProviders();
   providers.rerank.rerankImages = async (_image, candidates) => {
     batchSizes.push(candidates.length);
-    return candidates.map((candidate) => ({ id: candidate.id, score: 0.8 }));
+    return candidates.map((candidate) => ({
+      id: candidate.id,
+      dimensions: dimensions(0.8),
+    }));
   };
 
   const result = await matchRecommendations({
@@ -435,8 +862,9 @@ test("reranks all fixed 43 works and 49 samples in one request", async () => {
     loadAsset: async () => query,
   });
 
-  assert.equal(result.returnedCount, 43);
-  assert.deepEqual(batchSizes, [49]);
+  assert.equal(result.totalLibraryWorks, 43);
+  assert.equal(result.returnedCount, 12);
+  assert.deepEqual(batchSizes, [18]);
 });
 
 test("validates provider configuration and structured scene output", () => {
@@ -619,9 +1047,14 @@ test("uses qwen vl chat once and validates every candidate score", async () => {
       choices: [{
         message: {
           content: JSON.stringify({
+            note: "harmless extra root field",
             scores: [
-              { id: "candidate-b", score: 0.25 },
-              { id: "candidate-a", score: 0.95 },
+              {
+                id: "candidate-b",
+                dimensions: { ...dimensions(25), extra: 1 },
+                reason: "harmless extra item field",
+              },
+              { id: "candidate-a", dimensions: dimensions(95) },
             ],
           }),
         },
@@ -635,15 +1068,30 @@ test("uses qwen vl chat once and validates every candidate score", async () => {
     const scores = await createDashScopeProviders(config).rerank.rerankImages(
       query,
       [
-        { id: "candidate-a", image: query },
+        { id: "candidate-a", image: query, profile: analysis },
         { id: "candidate-b", image: query },
       ],
+      undefined,
+      analysis,
     );
     assert.match(requestUrl, /compatible-mode\/v1\/chat\/completions$/);
     assert.equal(requestBody?.model, "qwen3-vl-flash-2026-01-22");
+    assert.equal(requestBody?.enable_thinking, false);
+    assert.equal(requestBody?.max_tokens, 4096);
+    const messages = requestBody?.messages as Array<{
+      content: Array<Record<string, unknown>>;
+    }>;
+    const rerankContent = messages[0]!.content;
+    assert.match(JSON.stringify(rerankContent), /固定图片库的绝对契合度评审器/);
+    assert.match(JSON.stringify(rerankContent), /查询图结构化分析/);
+    assert.match(JSON.stringify(rerankContent), /候选结构化分析/);
+    const rerankImages = rerankContent.filter((item) => item.type === "image_url");
+    assert.equal(rerankImages.length, 3);
+    assert.ok(rerankImages.every((item) => item.min_pixels === 65_536));
+    assert.ok(rerankImages.every((item) => item.max_pixels === 262_144));
     assert.deepEqual(scores, [
-      { id: "candidate-b", score: 0.25 },
-      { id: "candidate-a", score: 0.95 },
+      { id: "candidate-b", dimensions: dimensions(0.25) },
+      { id: "candidate-a", dimensions: dimensions(0.95) },
     ]);
   } finally {
     globalThis.fetch = originalFetch;
@@ -662,14 +1110,17 @@ test("repairs invalid qwen vl rerank score structure once", async () => {
     const content = requestBodies.length === 1
       ? {
           scores: [
-            { id: "candidate-a", score: "0.95" },
-            { id: "candidate-b", score: 1.2 },
+            {
+              id: "candidate-a",
+              dimensions: { ...dimensions(95), mood: "95" },
+            },
+            { id: "candidate-b", dimensions: dimensions(120) },
           ],
         }
       : {
           scores: [
-            { id: "candidate-a", score: 0.95 },
-            { id: "candidate-b", score: 0.2 },
+            { id: "candidate-a", dimensions: dimensions(95) },
+            { id: "candidate-b", dimensions: dimensions(20) },
           ],
         };
     return new Response(JSON.stringify({
@@ -689,12 +1140,12 @@ test("repairs invalid qwen vl rerank score structure once", async () => {
     );
     assert.equal(requestBodies.length, 2);
     assert.deepEqual(scores, [
-      { id: "candidate-a", score: 0.95 },
-      { id: "candidate-b", score: 0.2 },
+      { id: "candidate-a", dimensions: dimensions(0.95) },
+      { id: "candidate-b", dimensions: dimensions(0.2) },
     ]);
     assert.match(
       JSON.stringify(requestBodies[1]),
-      /只修正 JSON 结构、候选 ID 覆盖和 score 数字类型或范围/,
+      /只修正 JSON 结构、候选 ID 覆盖和五个 dimensions 数字类型/,
     );
   } finally {
     globalThis.fetch = originalFetch;
@@ -715,8 +1166,8 @@ test("repairs one unambiguous unknown qwen vl candidate id without changing its 
         message: {
           content: JSON.stringify({
             scores: [
-              { id: "candidate-a", score: 0.95 },
-              { id: "candidate-c", score: 0.89 },
+              { id: "candidate-a", dimensions: dimensions(95) },
+              { id: "candidate-c", dimensions: dimensions(89) },
             ],
           }),
         },
@@ -736,8 +1187,8 @@ test("repairs one unambiguous unknown qwen vl candidate id without changing its 
     );
     assert.equal(requestCount, 1);
     assert.deepEqual(scores, [
-      { id: "candidate-a", score: 0.95 },
-      { id: "candidate-b", score: 0.89 },
+      { id: "candidate-a", dimensions: dimensions(0.95) },
+      { id: "candidate-b", dimensions: dimensions(0.89) },
     ]);
   } finally {
     globalThis.fetch = originalFetch;
@@ -757,7 +1208,7 @@ test("rejects incomplete qwen vl rerank output after one repair", async () => {
       choices: [{
         message: {
           content: JSON.stringify({
-            scores: [{ id: "candidate-a", score: 0.95 }],
+            scores: [{ id: "candidate-a", dimensions: dimensions(95) }],
           }),
         },
       }],

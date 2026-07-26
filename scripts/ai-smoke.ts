@@ -54,22 +54,22 @@ for (const [position, sampleId] of selectedSampleIds.entries()) {
     providers,
   });
 
-  if (result.returnedCount !== libraryWorkIds.length || !result.items[0]) {
-    throw new Error(`${sampleId} 真实 API smoke test 未返回完整结果`);
+  if (result.returnedCount !== Math.min(12, libraryWorkIds.length) || !result.items[0]) {
+    throw new Error(`${sampleId} 真实 API smoke test 未返回 Top 12 结果`);
   }
   if (
     result.items[0].workId !== expected.work.workId ||
-    result.items[0].breakdown.visual !== 100 ||
+    result.items[0].breakdown.retrieval !== 100 ||
     result.items[0].matchScore < 95
   ) {
     throw new Error(
-      `${sampleId} 同帧 smoke 未达到预期：目标 ${expected.work.workId}，实际 Top 1 ${result.items[0].workId}，视觉 ${result.items[0].breakdown.visual}，综合 ${result.items[0].matchScore}`,
+      `${sampleId} 同帧 smoke 未达到预期：目标 ${expected.work.workId}，实际 Top 1 ${result.items[0].workId}，召回 ${result.items[0].breakdown.retrieval}，综合 ${result.items[0].matchScore}`,
     );
   }
   console.log(
-    `[${position + 1}/${selectedSampleIds.length}] ${sampleId} 通过：Top 1 ${result.items[0].workId}；视觉 ${result.items[0].breakdown.visual}；综合 ${result.items[0].matchScore}；事件 ${result.queryAnalysis.semantics.eventLabel}；主情绪 ${result.queryAnalysis.mood.primary}`,
+    `[${position + 1}/${selectedSampleIds.length}] ${sampleId} 通过：Top 1 ${result.items[0].workId}；召回 ${result.items[0].breakdown.retrieval}；综合 ${result.items[0].matchScore}；事件 ${result.queryAnalysis.semantics.eventLabel}；主情绪 ${result.queryAnalysis.mood.primary}`,
   );
 }
 console.log(
-  `真实 API 同帧 smoke 全部通过：${selectedSampleIds.length} 个查询；每次检索 ${libraryWorkIds.length} 篇作品、${index.samples.length} 张候选样本。`,
+  `真实 API 同帧 smoke 全部通过：${selectedSampleIds.length} 个查询；每次从 ${libraryWorkIds.length} 篇作品预筛 Top 12 后精排。`,
 );
