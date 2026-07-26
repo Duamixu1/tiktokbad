@@ -668,7 +668,7 @@ function FunctionsScreen({ onNavigate }: { onNavigate: (screen: Screen) => void 
               <span>{item.label}</span>
             </button>
           ))}
-          <button type="button" className="library-function" onClick={() => onNavigate("library")}>
+          <button type="button" className="library-function" onClick={() => onNavigate("music")}>
             <Icon>♫</Icon><span>音乐馆</span><em>NEW</em>
           </button>
         </div>
@@ -1787,7 +1787,7 @@ export default function Home() {
           <LibraryScreen collectedWorks={collectedWorks} onNavigate={navigate} />
         )}
         {screen === "music" && (
-          <EmbeddedMusicWorld onExit={() => navigate("library")} />
+          <EmbeddedMusicWorld onExit={() => navigate("functions")} />
         )}
         {screen === "create" && (
           <CameraScreen
