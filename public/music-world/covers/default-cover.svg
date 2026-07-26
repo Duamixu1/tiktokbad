@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1100" viewBox="0 0 900 1100" role="img" aria-labelledby="title desc">
+  <title id="title">音屿默认音乐封面</title>
+  <desc id="desc">粉色渐变背景上的黑胶唱片与音符</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9dce9"/>
+      <stop offset="1" stop-color="#dba8bf"/>
+    </linearGradient>
+    <radialGradient id="record" cx="42%" cy="36%" r="70%">
+      <stop offset="0" stop-color="#5d4653"/>
+      <stop offset=".45" stop-color="#2c2027"/>
+      <stop offset="1" stop-color="#130f12"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1100" rx="56" fill="url(#background)"/>
+  <circle cx="450" cy="500" r="290" fill="url(#record)"/>
+  <circle cx="450" cy="500" r="205" fill="none" stroke="#735763" stroke-width="3"/>
+  <circle cx="450" cy="500" r="145" fill="#e8b7ca"/>
+  <circle cx="450" cy="500" r="22" fill="#fff6fa"/>
+  <text x="450" y="535" text-anchor="middle" font-size="118" fill="#fff6fa" font-family="system-ui, sans-serif">♪</text>
+  <text x="450" y="900" text-anchor="middle" font-size="54" font-weight="600" letter-spacing="8" fill="#5d394b" font-family="system-ui, sans-serif">音屿 MUSIC</text>
+</svg>

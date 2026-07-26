@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500" role="img" aria-labelledby="title desc">
+  <title id="title">曲风灵感日历默认图片</title>
+  <desc id="desc">暖橙色海边日落与音乐音符占位图</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8d7ad"/>
+      <stop offset=".58" stop-color="#f2bd82"/>
+      <stop offset="1" stop-color="#d68a58"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#efc394"/>
+      <stop offset="1" stop-color="#b96d4a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" rx="54" fill="#fff8ea"/>
+  <rect x="54" y="54" width="1092" height="1392" rx="46" fill="url(#sky)"/>
+  <circle cx="820" cy="510" r="128" fill="#fff1bd" opacity=".9"/>
+  <path d="M54 760C250 690 398 800 588 748c202-56 360-32 558 66v632H54Z" fill="url(#sea)"/>
+  <path d="M54 865c206-92 390 63 602-18 192-73 322-43 490 20" fill="none" stroke="#fff0d3" stroke-width="22" opacity=".78"/>
+  <text x="600" y="1110" text-anchor="middle" font-size="150" fill="#fff8ea" font-family="system-ui, sans-serif">♫</text>
+  <text x="600" y="1235" text-anchor="middle" font-size="54" font-weight="600" letter-spacing="7" fill="#70412f" font-family="system-ui, sans-serif">曲风灵感日历</text>
+  <text x="600" y="1315" text-anchor="middle" font-size="32" fill="#855742" font-family="system-ui, sans-serif">图片暂时无法加载</text>
+</svg>
