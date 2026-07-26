@@ -48,6 +48,7 @@ async function postJson(
   timeoutMilliseconds = 45_000,
 ) {
   let response: Response;
+  const timeoutSignal = AbortSignal.timeout(timeoutMilliseconds);
   try {
     response = await fetch(url, {
       method: "POST",
@@ -57,15 +58,23 @@ async function postJson(
       },
       body: JSON.stringify(body),
       signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMilliseconds)])
-        : AbortSignal.timeout(timeoutMilliseconds),
+        ? AbortSignal.any([signal, timeoutSignal])
+        : timeoutSignal,
       cache: "no-store",
     });
   } catch (error) {
+    const upstreamSignalReason = signal?.reason;
     throw new AiProviderError(
-      error instanceof Error && error.name === "TimeoutError"
+      timeoutSignal.aborted
         ? "DashScope 请求超时"
-        : "无法连接 DashScope",
+        : signal?.aborted
+          ? upstreamSignalReason instanceof Error &&
+              upstreamSignalReason.name === "TimeoutError"
+            ? "AI 推荐处理超时，请重新尝试"
+            : "AI 推荐请求已取消"
+          : error instanceof Error && error.name === "TimeoutError"
+            ? "DashScope 请求超时"
+            : "无法连接 DashScope",
     );
   }
 
@@ -436,56 +445,90 @@ export function createDashScopeProviders(
         if (new Set(candidateIds).size !== candidateIds.length) {
           throw new AiProviderError("多图精排候选 ID 重复");
         }
-        const payload = await postJson(
-          analysisUrl,
-          config.dashscopeApiKey,
-          {
-            model: config.rerankModel,
-            messages: [{
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: [
-                    "你是图片检索精排器。请把每张完整候选图分别与查询图比较，不要把不同候选的内容合并。",
-                    "综合判断可见主体及人数、动作、事件、场景、构图、色彩、光线，以及阳光青春、温柔治愈、甜美元气、浪漫松弛、清冷高级、怀旧伤感、酷燃热血七类情绪氛围。",
-                    "题材相同但人物状态和氛围不同不能判为高度匹配；题材不同但画面情绪和力量感高度一致可以获得较高分。",
-                    "分数独立且不强制拉开：完全相同图片为0.98到1；近似同帧为0.85到0.97；语义和氛围强相关为0.65到0.84；弱相关为0.30到0.64；无关为0到0.29。",
-                    `只返回严格 JSON：{"scores":[{"id":"候选ID","score":0到1}]}。必须恰好返回 ${candidates.length} 项，覆盖下面每个候选ID一次，不要解释或增加字段。`,
-                    "查询图：",
-                  ].join(""),
-                },
-                { type: "image_url", image_url: { url: dataUri(query) } },
-                ...candidates.flatMap((candidate) => [
-                  {
-                    type: "text",
-                    text: `候选ID：${candidate.id}`,
-                  },
-                  {
-                    type: "image_url",
-                    image_url: { url: dataUri(candidate.image) },
-                  },
-                ]),
-              ],
-            }],
-            response_format: { type: "json_object" },
-            temperature: 0,
-            max_tokens: 4096,
-          },
-          signal,
-          120_000,
-        ) as {
-          choices?: Array<{ message?: { content?: string } }>;
+        const messages: Array<Record<string, unknown>> = [{
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: [
+                "你是图片检索精排器。请把每张完整候选图分别与查询图比较，不要把不同候选的内容合并。",
+                "综合判断可见主体及人数、动作、事件、场景、构图、色彩、光线，以及阳光青春、温柔治愈、甜美元气、浪漫松弛、清冷高级、怀旧伤感、酷燃热血七类情绪氛围。",
+                "题材相同但人物状态和氛围不同不能判为高度匹配；题材不同但画面情绪和力量感高度一致可以获得较高分。",
+                "分数独立且不强制拉开：完全相同图片为0.98到1；近似同帧为0.85到0.97；语义和氛围强相关为0.65到0.84；弱相关为0.30到0.64；无关为0到0.29。",
+                `只返回严格 JSON：{"scores":[{"id":"候选ID","score":0到1}]}。必须恰好返回 ${candidates.length} 项，覆盖下面每个候选ID一次，不要解释或增加字段。`,
+                "查询图：",
+              ].join(""),
+            },
+            { type: "image_url", image_url: { url: dataUri(query) } },
+            ...candidates.flatMap((candidate) => [
+              {
+                type: "text",
+                text: `候选ID：${candidate.id}`,
+              },
+              {
+                type: "image_url",
+                image_url: { url: dataUri(candidate.image) },
+              },
+            ]),
+          ],
+        }];
+        const requestContent = async (
+          requestMessages: Array<Record<string, unknown>>,
+        ) => {
+          const payload = await postJson(
+            analysisUrl,
+            config.dashscopeApiKey,
+            {
+              model: config.rerankModel,
+              messages: requestMessages,
+              response_format: { type: "json_object" },
+              temperature: 0,
+              max_tokens: 4096,
+            },
+            signal,
+            120_000,
+          ) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const content = payload.choices?.[0]?.message?.content;
+          if (typeof content !== "string") {
+            throw new AiProviderError("多图精排响应缺少内容");
+          }
+          return content;
         };
-        const content = payload.choices?.[0]?.message?.content;
-        if (typeof content !== "string") {
-          throw new AiProviderError("多图精排响应缺少内容");
-        }
+        const parseContent = (content: string) => {
+          try {
+            return parseRerankScores(JSON.parse(content), candidateIds);
+          } catch (error) {
+            if (error instanceof AiProviderError) throw error;
+            throw new AiProviderError("多图精排返回的 JSON 无法解析");
+          }
+        };
+
+        const content = await requestContent(messages);
         try {
-          return parseRerankScores(JSON.parse(content), candidateIds);
+          return parseContent(content);
         } catch (error) {
-          if (error instanceof AiProviderError) throw error;
-          throw new AiProviderError("多图精排返回的 JSON 无法解析");
+          const issue = error instanceof Error ? error.message : "结构校验失败";
+          const repaired = await requestContent([
+            ...messages,
+            {
+              role: "assistant",
+              content: [{ type: "text", text: content }],
+            },
+            {
+              role: "user",
+              content: [{
+                type: "text",
+                text: [
+                  `上一份 JSON 未通过校验：${issue}。`,
+                  "只修正 JSON 结构、候选 ID 覆盖和 score 数字类型或范围，保留上一份对各候选的视觉判断；",
+                  `严格返回同一结构并恰好覆盖这 ${candidateIds.length} 个候选 ID 一次，不要解释。`,
+                ].join(""),
+              }],
+            },
+          ]);
+          return parseContent(repaired);
         }
       },
     },

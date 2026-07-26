@@ -631,14 +631,67 @@ test("uses qwen vl chat once and validates every candidate score", async () => {
   }
 });
 
-test("rejects incomplete qwen vl rerank output", async () => {
+test("repairs invalid qwen vl rerank score structure once", async () => {
   const config = getAiConfig({
     DASHSCOPE_API_KEY: "test-key",
     AI_EMBEDDING_DIMENSION: "2",
   });
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({
+  const requestBodies: Array<Record<string, unknown>> = [];
+  globalThis.fetch = (async (_input, init) => {
+    requestBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+    const content = requestBodies.length === 1
+      ? {
+          scores: [
+            { id: "candidate-a", score: "0.95" },
+            { id: "candidate-b", score: 1.2 },
+          ],
+        }
+      : {
+          scores: [
+            { id: "candidate-a", score: 0.95 },
+            { id: "candidate-b", score: 0.2 },
+          ],
+        };
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify(content) } }],
+    }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  try {
+    const scores = await createDashScopeProviders(config).rerank.rerankImages(
+      query,
+      [
+        { id: "candidate-a", image: query },
+        { id: "candidate-b", image: query },
+      ],
+    );
+    assert.equal(requestBodies.length, 2);
+    assert.deepEqual(scores, [
+      { id: "candidate-a", score: 0.95 },
+      { id: "candidate-b", score: 0.2 },
+    ]);
+    assert.match(
+      JSON.stringify(requestBodies[1]),
+      /只修正 JSON 结构、候选 ID 覆盖和 score 数字类型或范围/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rejects incomplete qwen vl rerank output after one repair", async () => {
+  const config = getAiConfig({
+    DASHSCOPE_API_KEY: "test-key",
+    AI_EMBEDDING_DIMENSION: "2",
+  });
+  const originalFetch = globalThis.fetch;
+  let requestCount = 0;
+  globalThis.fetch = (async () => {
+    requestCount += 1;
+    return new Response(JSON.stringify({
       choices: [{
         message: {
           content: JSON.stringify({
@@ -649,7 +702,8 @@ test("rejects incomplete qwen vl rerank output", async () => {
     }), {
       status: 200,
       headers: { "content-type": "application/json" },
-    })) as typeof fetch;
+    });
+  }) as typeof fetch;
   try {
     await assert.rejects(
       () =>
@@ -662,6 +716,7 @@ test("rejects incomplete qwen vl rerank output", async () => {
         ),
       /候选数量不完整/,
     );
+    assert.equal(requestCount, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -63,6 +63,8 @@ type ApiErrorBody = {
   };
 };
 
+export const RECOMMENDATION_REQUEST_TIMEOUT_MS = 115_000;
+
 export async function requestRecommendations(
   image: Blob,
   source: PhotoSource,
@@ -74,11 +76,35 @@ export async function requestRecommendations(
   form.append("source", source);
   form.append("libraryWorkIds", JSON.stringify(libraryWorkIds));
 
-  const response = await fetch("/api/recommendations", {
-    method: "POST",
-    body: form,
-    signal,
-  });
+  const controller = new AbortController();
+  let didTimeout = false;
+  const timeout = globalThis.setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, RECOMMENDATION_REQUEST_TIMEOUT_MS);
+  const abortFromCaller = () => controller.abort(signal?.reason);
+  if (signal?.aborted) {
+    abortFromCaller();
+  } else {
+    signal?.addEventListener("abort", abortFromCaller, { once: true });
+  }
+
+  let response: Response;
+  try {
+    response = await fetch("/api/recommendations", {
+      method: "POST",
+      body: form,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (didTimeout) {
+      throw new Error("AI 匹配等待时间过长，请重新尝试");
+    }
+    throw error;
+  } finally {
+    globalThis.clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortFromCaller);
+  }
 
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;

@@ -89,7 +89,6 @@ const PRESET_PHOTOS = [
   { id: "photo-02", src: "/media/presets/photo-2.jpg", label: "毕业人像" },
   { id: "photo-03", src: "/media/presets/photo-3.jpg", label: "园林人像" },
 ] as const;
-const automaticRecommendationRequests = new Map<string, Promise<RecommendationResponse>>();
 
 function emptyLibraryRecommendation(): RecommendationResponse {
   return {
@@ -1166,31 +1165,39 @@ function MusicPicker({
     }
   };
 
+  const cancelRecommendations = () => {
+    requestController.current?.abort();
+    requestController.current = null;
+    onRecommendationSettled();
+    onClose();
+  };
+
   useEffect(() => {
     if (!autoRecommendKey || !selectedPhoto) return;
     let active = true;
+    const controller = new AbortController();
+    requestController.current = controller;
     audioRef.current?.pause();
 
-    let request = automaticRecommendationRequests.get(autoRecommendKey);
-    if (!request) {
-      request = libraryWorkIds.length === 0
-        ? Promise.resolve(emptyLibraryRecommendation())
-        : requestRecommendations(
-            selectedPhoto.blob,
-            selectedPhoto.source,
-            libraryWorkIds,
-          );
-      automaticRecommendationRequests.set(autoRecommendKey, request);
-    }
+    const request = libraryWorkIds.length === 0
+      ? Promise.resolve(emptyLibraryRecommendation())
+      : requestRecommendations(
+          selectedPhoto.blob,
+          selectedPhoto.source,
+          libraryWorkIds,
+          controller.signal,
+        );
 
     void request
       .then((response) => {
         if (!active) return;
+        requestController.current = null;
         showRecommendations(response);
         onRecommendationSettled();
       })
       .catch((error) => {
-        if (!active) return;
+        if (!active || controller.signal.aborted) return;
+        requestController.current = null;
         setErrorMessage(error instanceof Error ? error.message : "推荐失败，请稍后重试");
         setMode("error");
         onRecommendationSettled();
@@ -1198,6 +1205,10 @@ function MusicPicker({
 
     return () => {
       active = false;
+      controller.abort();
+      if (requestController.current === controller) {
+        requestController.current = null;
+      }
     };
   }, [autoRecommendKey, libraryWorkIds, onRecommendationSettled, selectedPhoto, showRecommendations]);
 
@@ -1242,11 +1253,17 @@ function MusicPicker({
     >
       <audio ref={audioRef} preload="none" onEnded={() => setIsPlaying(false)} />
       <div className={`music-picker${hasRecommendationResults ? " result-picker" : ""}${isScanningForRecommendations ? " scanning-picker" : ""}`}>
-        {hasRecommendationResults ? (
+        {hasRecommendationResults || isScanningForRecommendations ? (
           <div className="result-top-controls">
-            <button type="button" onClick={onClose} aria-label="关闭音乐选择">×</button>
+            <button
+              type="button"
+              onClick={isScanningForRecommendations ? cancelRecommendations : onClose}
+              aria-label={isScanningForRecommendations ? "取消 AI 匹配" : "关闭音乐选择"}
+            >
+              ×
+            </button>
           </div>
-        ) : !isScanningForRecommendations && (
+        ) : (
           <>
             <button type="button" className="picker-handle" aria-label="关闭音乐选择" onClick={onClose} />
             <div className="picker-title-row">

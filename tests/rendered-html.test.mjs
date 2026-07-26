@@ -78,7 +78,8 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.doesNotMatch(page, /label: "雨天人像"/);
   assert.match(page, /AI 匹配中/);
   assert.doesNotMatch(page, /recommendation-scanner|AI 正在理解你的图片/);
-  assert.match(page, /automaticRecommendationRequests/);
+  assert.match(page, /aria-label=\{isScanningForRecommendations \? "取消 AI 匹配"/);
+  assert.match(page, /controller\.abort\(\)/);
   assert.match(page, /className="result-card-button"/);
   assert.match(page, /className="result-action-bar"/);
   assert.match(page, /onScroll=\{handleResultScroll\}/);
@@ -102,7 +103,10 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.match(client, /form\.append\("image"/);
   assert.match(client, /form\.append\("libraryWorkIds"/);
   assert.match(client, /fetch\("\/api\/recommendations"/);
+  assert.match(client, /RECOMMENDATION_REQUEST_TIMEOUT_MS = 115_000/);
+  assert.match(client, /AI 匹配等待时间过长，请重新尝试/);
   assert.match(route, /MAX_IMAGE_BYTES = 2 \* 1024 \* 1024/);
+  assert.match(route, /RECOMMENDATION_TIMEOUT_MS = 110_000/);
   assert.match(route, /matchRecommendations/);
   assert.match(route, /loadValidatedAiIndex/);
   assert.doesNotMatch(route, /MATCHING_API_URL|MATCHING_API_KEY|\/v1\/match/);
