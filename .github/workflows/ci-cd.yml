@@ -95,7 +95,9 @@ jobs:
             --exclude=node_modules \
             --exclude=.next \
             --exclude=./data/ai-index \
-            --exclude=public/media \
+            --exclude='public/media/catalog/work-*' \
+            --exclude=public/media/presets \
+            --exclude=public/media/vinyl \
             --exclude=media/contact-sheets \
             --exclude=outputs \
             --exclude=work \
