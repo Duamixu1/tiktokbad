@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BookOpenTransition } from "@/features/music-world/components/BookOpenTransition";
 import { Bookshelf } from "@/features/music-world/components/Bookshelf";
 import { books, type Book } from "@/features/music-world/data/books";
+import { useMusicWorldFavorites } from "@/features/music-world/hooks/useMusicWorldFavorites";
 
 import { moduleBookIdToRouteId } from "./route-data";
 
@@ -13,6 +14,7 @@ export function MusicWorldPage() {
   const router = useRouter();
   const [selectedBook, setSelectedBook] = useState<Book>();
   const [transitioning, setTransitioning] = useState(false);
+  const { favoriteMusicIds, storageReady } = useMusicWorldFavorites();
 
   const openBook = (book: Book) => {
     setSelectedBook(book);
@@ -44,6 +46,14 @@ export function MusicWorldPage() {
         <img className="bottom-decor" src="/music-world/backgrounds/cozy_decor_with_turntable_and_books.png" alt="" />
 
         <div className="action-area" aria-live="polite">
+          <button
+            className="music-favorites-entry"
+            type="button"
+            onClick={() => router.push("/music/island/sweet")}
+          >
+            <span>♥ 我的音乐收藏</span>
+            <strong>{storageReady ? favoriteMusicIds.length : "—"}</strong>
+          </button>
           <button
             className="enter-button"
             type="button"

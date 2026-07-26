@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 
 import { CollectionPage } from "@/features/music-world/pages/CollectionPage";
 import { musicAssets } from "@/features/music-world/data/musicAssets";
+import { useMusicWorldFavorites } from "@/features/music-world/hooks/useMusicWorldFavorites";
 
 import { islandRouteData, type IslandRouteId } from "../../route-data";
 
@@ -19,14 +21,30 @@ const SweetIslandWorld = dynamic(
 export function IslandRouteClient({ id }: { id: IslandRouteId }) {
   const router = useRouter();
   const island = islandRouteData[id];
-  const assets = musicAssets.filter((asset) =>
+  const {
+    importedAssets,
+    recordIslandVisit,
+    storageReady,
+  } = useMusicWorldFavorites();
+  const assets = [...importedAssets, ...musicAssets]
+    .filter((asset, index, all) =>
+      all.findIndex((candidate) => candidate.id === asset.id) === index
+    )
+    .filter((asset) =>
     asset.categories.includes(island.title),
   );
+
+  useEffect(() => {
+    if (storageReady) recordIslandVisit(id);
+  }, [id, recordIslandVisit, storageReady]);
 
   if (id === "sweet") {
     return (
       <div className="music-world-root">
-        <SweetIslandWorld onBack={() => router.push("/music")} />
+        <SweetIslandWorld
+          assets={assets}
+          onBack={() => router.push("/music")}
+        />
       </div>
     );
   }

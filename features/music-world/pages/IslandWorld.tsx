@@ -10,6 +10,7 @@ import type { MusicAsset } from '../types/music'
 
 type IslandWorldProps = {
   onBack: () => void
+  assets?: MusicAsset[]
 }
 
 const cameraDestination = new Vector3(0, 13.8, 13.8)
@@ -33,12 +34,12 @@ function CameraEntrance({ userMovedCamera }: { userMovedCamera: React.RefObject<
   return null
 }
 
-export function IslandWorld({ onBack }: IslandWorldProps) {
+export function IslandWorld({ onBack, assets }: IslandWorldProps) {
   const [mode, setMode] = useState<'world' | 'collection'>('world')
   const [activeAsset, setActiveAsset] = useState<MusicAsset>()
   const userMovedCamera = useRef(false)
   const closeVideo = useCallback(() => setActiveAsset(undefined), [])
-  const sweetAssets = musicAssets.filter((item) => item.theme === 'sweet')
+  const sweetAssets = assets ?? musicAssets.filter((item) => item.theme === 'sweet')
 
   return (
     <section className={`island-world island-world--${mode}`} aria-label="甜系元气音乐岛">

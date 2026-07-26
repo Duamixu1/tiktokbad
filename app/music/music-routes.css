@@ -23,6 +23,22 @@
   color: #4d342b;
 }
 
+.music-favorites-entry {
+  display: flex;
+  width: min(100%, 320px);
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto 10px;
+  padding: 0 16px;
+  border: 1px solid rgb(91 70 56 / 16%);
+  border-radius: 999px;
+  color: #5b4638;
+  background: rgb(255 255 255 / 52%);
+  font: inherit;
+  cursor: pointer;
+}
+
 .music-island-fallback {
   min-height: 100dvh;
   overflow-y: auto;

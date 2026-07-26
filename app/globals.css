@@ -1187,6 +1187,24 @@ video {
   font-weight: 720;
 }
 
+.enter-music-world-button {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  width: min(82%, 320px);
+  min-height: 50px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px auto 0;
+  padding: 0 20px;
+  border-radius: 999px;
+  color: #1f1721;
+  background: linear-gradient(135deg, #fff3cf, #f7c9df);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 24%);
+  font-weight: 800;
+  text-decoration: none;
+}
+
 .library-version {
   position: absolute;
   bottom: 22px;
@@ -2159,6 +2177,27 @@ video {
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.result-save-button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 10px auto 0;
+  padding: 0 13px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(255 255 255 / 9%);
+  font-size: 12px;
+}
+
+.result-save-button.is-saved {
+  border-color: #ff7da7;
+  color: #ffd5e3;
+  background: rgb(255 80 133 / 18%);
 }
 
 .result-match-row {

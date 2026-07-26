@@ -26,10 +26,20 @@ export interface MusicAsset {
   title: string
   artist?: string
   cover: string
+  previewUrl?: string
+  durationSeconds?: number
   category: string
   mood: string[]
   icon?: string
   source: MusicAssetSource
+  sourceWorkId?: string
+  matchedSampleId?: string
+  recommendation?: {
+    requestId: string
+    score: number
+    reason: string
+    lowConfidence: boolean
+  }
   video?: string
   theme: string
   categories: Category[]

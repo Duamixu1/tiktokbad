@@ -7,6 +7,8 @@ import {
   type RecommendationResponse,
   requestRecommendations,
 } from "@/lib/recommendations";
+import { recommendationToMusicAsset } from "@/features/music-world/adapters/from-recommendation";
+import { useMusicWorldFavorites } from "@/features/music-world/hooks/useMusicWorldFavorites";
 import sourceCatalog from "@/media/catalog-source.json";
 
 type Screen =
@@ -695,6 +697,10 @@ function LibraryScreen({
       <button type="button" className="ghost-home-button" onClick={() => onNavigate("feed")}>
         {count ? "返回首页继续浏览" : "去首页收藏"}
       </button>
+      <a className="enter-music-world-button" href="/music">
+        进入音乐世界
+        <span aria-hidden="true">→</span>
+      </a>
       <span className="library-version">音乐馆 · 预览版</span>
     </section>
   );
@@ -1049,6 +1055,7 @@ function MusicPicker({
   const [isPlaying, setIsPlaying] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const { isFavorite, toggleFavorite } = useMusicWorldFavorites();
   const audioRef = useRef<HTMLAudioElement>(null);
   const requestController = useRef<AbortController | null>(null);
   const resultCarouselRef = useRef<HTMLDivElement>(null);
@@ -1364,6 +1371,8 @@ function MusicPicker({
               >
               {recommendations.items.map((result) => {
                 const item = recommendationMusic(result);
+                const asset = recommendationToMusicAsset(recommendations, result);
+                const savedToMusicWorld = isFavorite(asset.id);
                 return (
                 <article
                   key={result.workId}
@@ -1405,6 +1414,15 @@ function MusicPicker({
                     <span className="match-bar" aria-label={`综合匹配度 ${item.match}%`}>
                       <span style={{ width: `${item.match}%` }} />
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`result-save-button${savedToMusicWorld ? " is-saved" : ""}`}
+                    onClick={() => toggleFavorite(asset)}
+                    aria-label={savedToMusicWorld ? `取消收藏 ${item.title}` : `收藏 ${item.title} 到音乐馆`}
+                  >
+                    <span aria-hidden="true">{savedToMusicWorld ? "♥" : "♡"}</span>
+                    {savedToMusicWorld ? "已收藏" : "收藏"}
                   </button>
                 </article>
                 );
