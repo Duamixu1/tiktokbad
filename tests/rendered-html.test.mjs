@@ -59,10 +59,11 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
 });
 
 test("uses a real camera and calls the same-origin recommendation route", async () => {
-  const [page, client, route] = await Promise.all([
+  const [page, client, route, provider] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../lib/recommendations.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/recommendations/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../lib/ai/providers/dashscope.ts", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /navigator\.mediaDevices\.getUserMedia/);
@@ -107,6 +108,7 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.match(client, /AI 匹配等待时间过长，请重新尝试/);
   assert.match(route, /MAX_IMAGE_BYTES = 2 \* 1024 \* 1024/);
   assert.match(route, /RECOMMENDATION_TIMEOUT_MS = 180_000/);
+  assert.match(provider, /RERANK_TIMEOUT_MS = 165_000/);
   assert.match(route, /matchRecommendations/);
   assert.match(route, /loadValidatedAiIndex/);
   assert.doesNotMatch(route, /MATCHING_API_URL|MATCHING_API_KEY|\/v1\/match/);
