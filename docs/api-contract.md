@@ -19,7 +19,7 @@
 
 ```text
 image: JPEG | PNG | WebP，必填且最大 2MB
-source: camera | preset
+source: camera | preset | upload
 libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 ```
 
@@ -58,7 +58,7 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
       }
     },
     "evidence": ["透明玻璃杯", "低饱和桌面", "柔和侧光"],
-    "summary": "检测到饮品静物，主情绪为清冷高级；目前音乐馆暂无强相关匹配，以下为相对接近结果。"
+    "summary": "检测到饮品静物，主情绪为清冷高级；目前音爆馆暂无强相关匹配，以下为相对接近结果。"
   },
   "lowConfidence": true,
   "totalLibraryWorks": 7,
@@ -98,7 +98,7 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 - `queryAnalysis` 必须包含事件语义、七类情绪完整分布和可见画面证据；七类情绪键固定且分数均在 `[0,1]`。
 - 没有可见主体的纯色或抽象图片允许 `subjects=[]`；`scene` 和 `evidence` 仍必须包含可见依据。
 - 综合分为 `35% 视觉 + 50% 精排 + 15% 七类情绪相似度`；它是产品分，不是统计概率。
-- 当前固定候选库最多包含 43 篇、49 张人工确认的权威样本；服务端在一次 `qwen3-vl-flash` 多图请求中返回逐样本精排分，不调用 `qwen3-vl-rerank` 专用接口。
+- 当前固定候选库最多包含 43 篇、49 张人工确认的权威样本；服务端在一次 `qwen3-vl-flash-2026-01-22` 多图请求中返回逐样本精排分，不调用 `qwen3-vl-rerank` 专用接口。
 - 精排首次返回的 JSON 或逐项分数未通过结构校验时，服务端允许使用同一模型追加一次仅修复 JSON、字段类型与候选覆盖的请求；若完整结果中恰有一个未知 ID、一个缺失 ID 且其余 ID 全部合法无重复，可只替换该无歧义的候选 ID，原分数保持不变。不得借此改变模型、候选范围或匹配公式。
 - 49 图精排单次调用最多等待 210 秒；它仍受推荐接口 230 秒端到端预算约束，不能无限等待。
 - 推荐处理使用 230 秒端到端预算；浏览器在 240 秒兜底结束等待并允许用户重新分析，反向代理必须在应用预算之后超时。
@@ -112,7 +112,7 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 |---|---|---|
 | 400 | `INVALID_MULTIPART` | 无法解析 multipart 请求 |
 | 400 | `IMAGE_REQUIRED` / `INVALID_SOURCE` | 图片或来源字段错误 |
-| 400 | `LIBRARY_REQUIRED` / `INVALID_LIBRARY` / `LIBRARY_EMPTY` | 音乐馆范围字段错误或为空 |
+| 400 | `LIBRARY_REQUIRED` / `INVALID_LIBRARY` / `LIBRARY_EMPTY` | 音爆馆范围字段错误或为空 |
 | 400 | `UNKNOWN_LIBRARY_WORK` | 请求包含目录中不存在的作品 |
 | 413 | `IMAGE_TOO_LARGE` | 图片超过 2MB |
 | 415 | `UNSUPPORTED_IMAGE` | 图片格式不支持 |
@@ -124,12 +124,46 @@ libraryWorkIds: JSON 字符串数组，例如 ["work-001","work-007"]
 
 ## 隐私说明
 
-本项目服务端不保存用户照片，但会把照片以内存/Base64 形式发送给所配置的第三方 AI API，用于场景分析、图片向量和候选精排。第三方的数据使用与保留策略以其服务条款为准。
+推荐接口不保存用户照片，但会把照片以内存/Base64 形式发送给所配置的第三方 AI API，用于场景分析、图片向量和候选精排。第三方的数据使用与保留策略以其服务条款为准。
+
+## `POST /api/published-works`
+
+请求为 `multipart/form-data`：
+
+```text
+image: JPEG | PNG | WebP，必填且最大 2MB
+workId: work-NNN，必填且必须存在于媒体目录
+```
+
+服务端只从受控媒体目录读取 `workId` 对应的 `audio.m4a`，不接受客户端提供音频路径或任意文件路径。照片与目录音轨由 FFmpeg 合成为 720×1280、H.264/AAC 的 MP4；静态照片按比例居中填充画面，输出时长跟随完整音轨。
+
+成功响应为：
+
+```text
+HTTP 200
+Content-Type: video/mp4
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+```
+
+照片、生成中间文件和 MP4 只存在于当前请求的临时目录，响应完成或失败后均删除。浏览器仅在当前页面会话内持有返回的 MP4 Blob；服务端不保存作品记录。
+
+常见错误：
+
+| HTTP | code | 含义 |
+|---|---|---|
+| 400 | `INVALID_MULTIPART` / `IMAGE_REQUIRED` / `WORK_REQUIRED` | 表单字段缺失或格式错误 |
+| 400 | `UNKNOWN_WORK` | 作品不在受控媒体目录中 |
+| 413 | `IMAGE_TOO_LARGE` | 图片超过 2MB |
+| 415 | `UNSUPPORTED_IMAGE` | 图片格式不支持 |
+| 503 | `PUBLISHER_NOT_READY` | 运行环境缺少 FFmpeg 或目录音轨 |
+| 502 | `VIDEO_GENERATION_FAILED` | MP4 合成失败或超时 |
+| 500 | `INTERNAL_ERROR` | 未分类的服务端异常 |
 
 ## 尚未确定
 
 - 登录方式及用户身份字段
 - 抖音授权和正式发布接口
-- 服务端用户音乐馆持久化
+- 服务端用户音爆馆持久化
 
 这些信息确定后再扩展契约，避免前后端各自猜测。

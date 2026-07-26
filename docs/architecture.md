@@ -12,12 +12,13 @@ Next Route Handler
   └─ 读取本机只读向量索引，完成余弦计算和综合排序
 ```
 
-- `app/page.tsx` 在 Feed、个人页、音乐馆、相机、发布确认和成功页之间切换。
-- 原收藏、音乐馆收藏、选中音乐及发布结果写入 `localStorage`；两类收藏相互独立。43 条作品首次打开时默认全部已入馆，用户之后仍可单独移除。
+- `app/page.tsx` 在 Feed、个人页、音爆馆、相机、发布确认、成功页和会话作品播放器之间切换。
+- 原收藏、音爆馆收藏及选中音乐写入 `localStorage`；两类收藏相互独立。43 条作品首次打开时默认全部已入馆，用户之后仍可单独移除。
+- 发布接口使用 FFmpeg 将照片与目录原声合成为 MP4；成品只以 Blob/Object URL 保留在当前页面会话，刷新后清空，服务端不保存作品记录。
 - 浏览器拍摄或选择样片后，经 Canvas 压缩和重编码，最长边 1280px、JPEG 质量 0.85。
 - `app/api/recommendations/route.ts` 校验文件和馆藏范围，并在服务端直接执行匹配。
 - API Key 只由服务端读取，不使用 `NEXT_PUBLIC_*`，不进入客户端 bundle、日志或响应。
-- 当前没有登录、数据库、抖音授权和正式作品上传。
+- 当前没有登录、数据库、抖音授权、长期作品存储和正式抖音发布。
 
 ## 能力拆分
 
@@ -29,7 +30,7 @@ embedImage(image)                      // number[]
 rerankImages(query, candidates)        // candidate scores
 ```
 
-目前三个能力均由 `providers/dashscope.ts` 实现，使用原生 `fetch`。比赛版本已冻结为分析/精排使用 `qwen3-vl-flash`、向量使用 `qwen3-vl-embedding`，同时冻结 `scene-analysis-v2`、提示词 v6、1024 维索引、35/50/15 公式和 60 分低置信度阈值。没有新增独立人工标注时不再调权，也不再安排其他 Provider、付费专用 rerank 或视频直读选型；三个能力边界继续保留，便于独立测试和失败归因。
+目前三个能力均由 `providers/dashscope.ts` 实现，使用原生 `fetch`。比赛版本已冻结为分析/精排使用 `qwen3-vl-flash-2026-01-22`、向量使用 `qwen3-vl-embedding`，同时冻结 `scene-analysis-v2`、提示词 v6、1024 维索引、35/50/15 公式和 60 分低置信度阈值。没有新增独立人工标注时不再调权，也不再安排其他 Provider、付费专用 rerank 或视频直读选型；三个能力边界继续保留，便于独立测试和失败归因。
 
 ## 媒体与离线索引
 
@@ -50,7 +51,7 @@ rerankImages(query, candidates)        // candidate scores
 1. 路由只接受 JPEG、PNG、WebP，最大 2MB；照片只保留在请求内存中。
 2. 服务端并行获取查询场景分析与查询向量。
 3. 上传整图分别与每篇作品的 1～3 张完整权威样本计算余弦视觉分，不对不同内容样本的向量或分数求平均。
-4. 当前比赛 Demo 的候选库固定为 43 篇、49 张经人工确认的完整样本；一次把当前收藏范围内的全部候选样本交给 `qwen3-vl-flash`，以严格 JSON 返回逐样本视觉语义精排分。在线链路不再调用需要付费的 `qwen3-vl-rerank` 专用接口。
+4. 当前比赛 Demo 的候选库固定为 43 篇、49 张经人工确认的完整样本；一次把当前收藏范围内的全部候选样本交给 `qwen3-vl-flash-2026-01-22`，以严格 JSON 返回逐样本视觉语义精排分。在线链路不再调用需要付费的 `qwen3-vl-rerank` 专用接口。
 5. 查询分析与每张样本分析的七类情绪完整分布计算平均绝对差相似度。
 6. 每张样本分别计算 `35% 视觉 + 50% 精排 + 15% 七类情绪`，作品只采用最终分最高的单一样本；返回的 `matchedSampleId` 和三个分项始终来自该样本。
 7. 返回全部收藏作品，按最终分降序、`workId` 升序稳定排列。
@@ -63,7 +64,7 @@ rerankImages(query, candidates)        // candidate scores
 - 查询照片会发送给所配置的第三方 AI API。第三方的数据保留与合规策略不由本项目控制。
 - 作品的权威分析样本会在离线建索引和在线精排时发送给第三方 API。
 - 正常单元测试全部注入 Provider mock，不访问公网。
-- 离线命令 `ai:index`、`ai:eval`、`ai:smoke` 和运行时 `/api/recommendations` 都会调用真实 API 并消耗配额。`qwen3-vl-flash` 的免费额度是限时、限量配额，不代表该模型永久免费。
+- 离线命令 `ai:index`、`ai:eval`、`ai:smoke` 和运行时 `/api/recommendations` 都会调用真实 API 并消耗配额。`qwen3-vl-flash-2026-01-22` 的免费额度是限时、限量配额，不代表该模型永久免费。
 
 ## 可复现评测
 

@@ -16,9 +16,10 @@ type Screen =
   | "library"
   | "create"
   | "review"
-  | "success";
+  | "success"
+  | "published-work";
 
-type MusicTab = "推荐" | "热门" | "收藏" | "音乐馆";
+type MusicTab = "推荐" | "热门" | "收藏" | "音爆馆";
 type PickerMode = "grid" | "loading" | "results" | "error";
 
 type DemoWork = {
@@ -78,6 +79,17 @@ type SelectedPhoto = {
   revokeOnReplace: boolean;
 };
 
+type PublishedWork = {
+  id: string;
+  posterUrl: string;
+  videoUrl: string;
+  title: string;
+  description: string;
+  musicTitle: string;
+  musicArtist: string;
+  createdAt: number;
+};
+
 const STORAGE_KEY = "douyin-music-assistant-demo:v2";
 const LIBRARY_DEFAULT_VERSION = 1;
 const INITIAL_FEED_VIDEO_COUNT = 2;
@@ -95,7 +107,7 @@ function emptyLibraryRecommendation(): RecommendationResponse {
   return {
     requestId: "empty-library",
     queryAnalysis: {
-      summary: "音乐馆还没有收藏作品，先收藏图文后再进行视觉匹配。",
+      summary: "音爆馆还没有收藏作品，先收藏图文后再进行视觉匹配。",
     },
     lowConfidence: true,
     totalLibraryWorks: 0,
@@ -304,14 +316,16 @@ function Vinyl({
   large?: boolean;
   playing?: boolean;
 }) {
+  const assetKey = item.workId ?? item.id;
+  const number = Number(assetKey.match(/(\d+)$/)?.[1] ?? 1);
+  const vinylNumber = Math.min(43, Math.max(1, number));
+  const vinylUrl = `/media/vinyl/work-${String(vinylNumber).padStart(3, "0")}.webp`;
   return (
     <span
       className={`vinyl ${large ? "vinyl-large" : ""} ${playing ? "is-playing" : ""}`}
       aria-hidden="true"
     >
-      <span className={`vinyl-label palette-${item.palette}`}>
-        <span>♪</span>
-      </span>
+      <img src={vinylUrl} alt="" />
     </span>
   );
 }
@@ -393,6 +407,7 @@ function FeedScreen({
   const initialVideosReady = works
     .slice(0, INITIAL_FEED_VIDEO_COUNT)
     .every((work) => readyInitialVideoIds.includes(work.id));
+  const [manuallyPausedWorkId, setManuallyPausedWorkId] = useState<string | null>(null);
 
   useEffect(() => {
     const root = feedRef.current;
@@ -404,7 +419,13 @@ function FeedScreen({
           .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0];
         if (!visible) return;
         const index = Number((visible.target as HTMLElement).dataset.index);
-        if (Number.isInteger(index)) setActiveIndex(index);
+        if (Number.isInteger(index)) {
+          const activeWorkId = (visible.target as HTMLElement).dataset.workId;
+          setActiveIndex(index);
+          setManuallyPausedWorkId((current) => (
+            current && current !== activeWorkId ? null : current
+          ));
+        }
       },
       { root, threshold: [0.55, 0.72, 0.9] },
     );
@@ -415,15 +436,15 @@ function FeedScreen({
   useEffect(() => {
     videoRefs.current.forEach((video, workId) => {
       const active = workId === works[activeIndex]?.id;
-      if (!active) {
+      if (!active || manuallyPausedWorkId === workId) {
         video.pause();
-        video.muted = true;
+        if (!active) video.muted = true;
         return;
       }
       video.muted = false;
       void video.play().catch(() => undefined);
     });
-  }, [activeIndex, works]);
+  }, [activeIndex, manuallyPausedWorkId, works]);
 
   return (
     <section className="screen feed-screen">
@@ -448,7 +469,7 @@ function FeedScreen({
             index < INITIAL_FEED_VIDEO_COUNT ||
             (initialVideosReady && Math.abs(index - activeIndex) <= 1);
           return (
-            <article className="feed-item" data-index={index} key={work.id}>
+            <article className="feed-item" data-index={index} data-work-id={work.id} key={work.id}>
               <div className="feed-media">
                 {shouldMountVideo ? (
                   <video
@@ -474,11 +495,23 @@ function FeedScreen({
                 ) : (
                   <img className="feed-poster" src={work.poster} alt="" />
                 )}
+                {index === activeIndex && (
+                  <button
+                    type="button"
+                    className={`feed-play-toggle${manuallyPausedWorkId === work.id ? " paused" : ""}`}
+                    onClick={() => {
+                      setManuallyPausedWorkId((current) => current === work.id ? null : work.id);
+                    }}
+                    aria-label={manuallyPausedWorkId === work.id ? "继续播放视频" : "暂停视频"}
+                  >
+                    {manuallyPausedWorkId === work.id && <span className="feed-paused-icon" aria-hidden="true" />}
+                  </button>
+                )}
               </div>
               <div className="feed-shade" />
               <aside className="action-rail" aria-label="作品操作">
                 <button type="button" onClick={() => showToast(`已关注${work.author}`)}>
-                  <span className="avatar">{work.author.replace("@", "").slice(0, 1)}</span>
+                  <span className="avatar">{Array.from(work.author.replace("@", ""))[0]}</span>
                   <small>＋</small>
                 </button>
                 <button
@@ -507,10 +540,10 @@ function FeedScreen({
                   type="button"
                   className={`music-save-button ${isCollected ? "collected" : ""}`}
                   onClick={() => onCollect(work.id)}
-                  aria-label={isCollected ? "取消收藏到音乐馆" : "收藏到音乐馆"}
+                  aria-label={isCollected ? "取消收藏到音爆馆" : "收藏到音爆馆"}
                 >
                   <FeedActionIcon name="music" />
-                  <span>{isCollected ? "已入馆" : "音乐馆"}</span>
+                  <span>{isCollected ? "已入馆" : "音爆馆"}</span>
                 </button>
                 <button type="button" onClick={() => showToast("已生成分享链接")}>
                   <FeedActionIcon name="share" />
@@ -543,7 +576,15 @@ const profileShortcutItems = [
   { key: "all-functions", label: "全部功能" },
 ] as const;
 
-function ProfileScreen({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
+function ProfileScreen({
+  publishedWorks,
+  onNavigate,
+  onOpenWork,
+}: {
+  publishedWorks: PublishedWork[];
+  onNavigate: (screen: Screen) => void;
+  onOpenWork: (workId: string) => void;
+}) {
   return (
     <section className="screen light-screen profile-screen">
       <div className="profile-scroll">
@@ -606,17 +647,28 @@ function ProfileScreen({ onNavigate }: { onNavigate: (screen: Screen) => void })
           <div className="private-work-card">
             <div className="private-work-cover"><span aria-hidden="true">▣</span></div>
             <strong>私密作品</strong>
-            <span>1　›</span>
+            <span>{publishedWorks.length}　›</span>
           </div>
-          <div className="profile-discovery">
-            <div className="profile-discovery-mark"><span>凤歌别睡了</span><span>家被偷了！</span></div>
-            <i aria-hidden="true" />
-            <strong>抖音平台热门视频</strong>
-            <small>32.4万人参与</small>
-            <button type="button" onClick={() => onNavigate("create")}>
-              <span aria-hidden="true">◉</span> 去发布
-            </button>
-          </div>
+          {publishedWorks.length > 0 ? (
+            <div className="published-work-grid" aria-label="我的发布作品">
+              {publishedWorks.map((work) => (
+                <button type="button" key={work.id} onClick={() => onOpenWork(work.id)}>
+                  <img src={work.posterUrl} alt={`使用${work.musicTitle}发布的作品`} />
+                  <span aria-hidden="true">▶</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="profile-discovery">
+              <div className="profile-discovery-mark"><span>凤歌别睡了</span><span>家被偷了！</span></div>
+              <i aria-hidden="true" />
+              <strong>发布你的第一条作品</strong>
+              <small>照片与音爆馆原声将合成为视频</small>
+              <button type="button" onClick={() => onNavigate("create")}>
+                <span aria-hidden="true">◉</span> 去发布
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -668,7 +720,7 @@ function FunctionsScreen({ onNavigate }: { onNavigate: (screen: Screen) => void 
             </button>
           ))}
           <button type="button" className="library-function" onClick={() => onNavigate("library")}>
-            <Icon>♫</Icon><span>音乐馆</span><em>NEW</em>
+            <Icon>♫</Icon><span>音爆馆</span><em>NEW</em>
           </button>
         </div>
       </div>
@@ -686,20 +738,19 @@ function LibraryScreen({
   const count = collectedWorks.length;
   return (
     <section className="screen library-screen">
-      <BackHeader title="音乐馆" onBack={() => onNavigate("functions")} dark />
+      <BackHeader title="音爆馆" onBack={() => onNavigate("functions")} dark />
       <div className="library-glow" />
       <div className="library-intro">
         <span className="eyebrow">MY MUSIC LIBRARY</span>
         <h2>把每一次心动<br />收藏成一张唱片</h2>
-        <p>音乐馆完整陈列界面将在下一阶段开放</p>
+        <p>音爆馆完整陈列界面将在下一阶段开放</p>
       </div>
       <div className="library-placeholder-card">
-        <div
-          className="shelf-record"
-          style={collectedWorks[0] ? { backgroundImage: `url(${collectedWorks[0].poster})` } : undefined}
-        >
-          <span className="shelf-center">{count ? "▶" : "♫"}</span>
-        </div>
+        {collectedWorks[0] ? (
+          <Vinyl item={collectedWorks[0].music} large />
+        ) : (
+          <div className="shelf-record"><span className="shelf-center">♫</span></div>
+        )}
         <div>
           <strong>{count ? `已收藏 ${count} 篇作品` : "还没有收藏作品"}</strong>
           <p>{count ? "这些原声音轨已经安全入馆" : "去首页点击音符按钮，收藏第一篇作品"}</p>
@@ -708,7 +759,7 @@ function LibraryScreen({
       <button type="button" className="ghost-home-button" onClick={() => onNavigate("feed")}>
         {count ? "返回首页继续浏览" : "去首页收藏"}
       </button>
-      <span className="library-version">音乐馆 · 预览版</span>
+      <span className="library-version">音爆馆 · 预览版</span>
     </section>
   );
 }
@@ -769,7 +820,7 @@ function CameraScreen({
   onContinue,
 }: {
   onBack: () => void;
-  onCaptured: (blob: Blob) => void;
+  onCaptured: (blob: Blob, source: "camera" | "upload") => void;
   onPreset: (src: string, label: string) => void;
   selectedPhoto: SelectedPhoto | null;
   isScanning: boolean;
@@ -778,7 +829,8 @@ function CameraScreen({
   onContinue: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const albumInputRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -849,23 +901,26 @@ function CameraScreen({
         facingMode === "user",
       );
       stopCamera();
-      onCaptured(blob);
+      onCaptured(blob, "camera");
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "拍摄失败，请重试");
     }
   };
 
-  const handleSystemCamera = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoFile = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    source: "camera" | "upload",
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
       const blob = await normalizePhotoBlob(file);
       stopCamera();
-      onCaptured(blob);
+      onCaptured(blob, source);
     } catch {
       setStatus("error");
-      setMessage("无法读取这张照片，请重新拍摄");
+      setMessage("无法读取这张照片，请重新选择");
     } finally {
       event.target.value = "";
     }
@@ -890,21 +945,37 @@ function CameraScreen({
           aria-label={`${facingMode === "environment" ? "后置" : "前置"}摄像头实时预览`}
         />
       )}
-      <div className="camera-shade" />
-      <header className="camera-header">
-        <button type="button" onClick={leave} aria-label="关闭相机">×</button>
-        <span />
-        {!selectedPhoto && (
-          <button
-            type="button"
-            className="camera-flip-button"
-            onClick={() => setFacingMode((current) => current === "environment" ? "user" : "environment")}
-            aria-label="翻转摄像头"
-          >
-            ↻
-          </button>
-        )}
-      </header>
+      {!selectedPhoto && (
+        <>
+          <div className="camera-shade" />
+          <header className="camera-header">
+            <button type="button" onClick={leave} aria-label="关闭相机">
+              <span className="camera-close-icon" aria-hidden="true" />
+            </button>
+            <span className="camera-music-pill"><b aria-hidden="true">♫</b>选择音乐</span>
+            <span />
+          </header>
+          <aside className="camera-tool-rail" aria-label="相机工具（演示）">
+            <button
+              type="button"
+              disabled={status === "starting"}
+              onClick={() => setFacingMode((current) => current === "environment" ? "user" : "environment")}
+              aria-label={`切换到${facingMode === "environment" ? "前置" : "后置"}摄像头`}
+            >
+              <b className="camera-tool-icon camera-tool-flip" aria-hidden="true" />
+              <small>翻转</small>
+            </button>
+            <span><b className="camera-tool-icon camera-tool-flash" aria-hidden="true" /><small>闪光灯</small></span>
+            <span><b className="camera-tool-icon camera-tool-settings" aria-hidden="true" /><small>设置</small></span>
+            <i />
+            <span><b className="camera-tool-icon camera-tool-motion" aria-hidden="true" /><small>动图</small></span>
+            <span><b className="camera-tool-icon camera-tool-inspiration" aria-hidden="true" /><small>灵感跟拍</small></span>
+            <span><b className="camera-tool-icon camera-tool-countdown" aria-hidden="true" /><small>倒计时</small></span>
+            <span><b className="camera-tool-icon camera-tool-beauty" aria-hidden="true" /><small>美颜</small></span>
+            <span><b className="camera-tool-icon camera-more-icon" aria-hidden="true" /><small>更多</small></span>
+          </aside>
+        </>
+      )}
 
       {!selectedPhoto && status !== "ready" && (
         <div className="camera-status" role="status">
@@ -914,7 +985,7 @@ function CameraScreen({
             <button type="button" onClick={() => void startCamera()}>重新尝试</button>
           )}
           {status !== "starting" && (
-            <button type="button" className="camera-fallback" onClick={() => fileInputRef.current?.click()}>
+            <button type="button" className="camera-fallback" onClick={() => cameraInputRef.current?.click()}>
               使用系统相机
             </button>
           )}
@@ -923,20 +994,31 @@ function CameraScreen({
 
       {!selectedPhoto && (
         <div className="camera-controls">
-          <span />
-          <button
-            type="button"
-            className="shutter-button"
-            disabled={status !== "ready"}
-            onClick={() => void capture()}
-            aria-label="拍照"
-          >
-            <span />
-          </button>
-          <button type="button" className="camera-album-button" onClick={() => setGalleryOpen(true)}>
-            <span>▧</span>
-            相册
-          </button>
+          <nav aria-label="拍摄模式">
+            <span>分段拍</span><strong>照片</strong><span>视频</span>
+          </nav>
+          <div>
+            <span className="camera-effect">
+              <b aria-hidden="true" />
+              <small>特效</small>
+            </span>
+            <button
+              type="button"
+              className="shutter-button"
+              disabled={status !== "ready"}
+              onClick={() => void capture()}
+              aria-label="拍照"
+            >
+              <span />
+            </button>
+            <button type="button" className="camera-album-button" onClick={() => setGalleryOpen(true)}>
+              <span aria-hidden="true" />
+              相册
+            </button>
+          </div>
+          <footer aria-hidden="true">
+            <span>文字</span><span>AI创作</span><strong>相机</strong><span>创作灵感</span><span>开直播</span>
+          </footer>
         </div>
       )}
 
@@ -969,23 +1051,29 @@ function CameraScreen({
                   }}
                 >
                   <img src={preset.src} alt={preset.label} />
-                  <small>{preset.label}</small>
                 </button>
               ))}
             </div>
-            <button type="button" className="system-camera-choice" onClick={() => fileInputRef.current?.click()}>
-              使用系统相机或本机照片
+            <button type="button" className="system-camera-choice" onClick={() => albumInputRef.current?.click()}>
+              从手机相册选择
             </button>
           </section>
         </div>
       )}
       <input
-        ref={fileInputRef}
+        ref={cameraInputRef}
         className="sr-only"
         type="file"
         accept="image/*"
         capture="environment"
-        onChange={(event) => void handleSystemCamera(event)}
+        onChange={(event) => void handlePhotoFile(event, "camera")}
+      />
+      <input
+        ref={albumInputRef}
+        className="sr-only"
+        type="file"
+        accept="image/*"
+        onChange={(event) => void handlePhotoFile(event, "upload")}
       />
     </section>
   );
@@ -994,6 +1082,10 @@ function CameraScreen({
 function ReviewScreen({
   selectedMusic,
   selectedPhoto,
+  title,
+  description,
+  onTitleChange,
+  onDescriptionChange,
   onOpenPicker,
   onRetake,
   onBack,
@@ -1001,30 +1093,91 @@ function ReviewScreen({
 }: {
   selectedMusic: MusicItem | null;
   selectedPhoto: SelectedPhoto;
+  title: string;
+  description: string;
+  onTitleChange: (title: string) => void;
+  onDescriptionChange: (description: string) => void;
   onOpenPicker: () => void;
   onRetake: () => void;
   onBack: () => void;
   onPublish: () => void;
 }) {
+  const canPublish = Boolean(selectedMusic?.workId && title.trim());
   return (
-    <section className="screen review-screen">
-      <BackHeader title="发布确认" onBack={onBack} dark />
-      <div className="review-photo">
-        <img src={selectedPhoto.previewUrl} alt={selectedPhoto.label} />
-      </div>
-      <div className="review-panel">
-        <div className="review-music">
+    <section className="screen light-screen review-screen">
+      <header className="review-header">
+        <button type="button" onClick={onBack} aria-label="返回">‹</button>
+        <strong>发布作品</strong>
+        <span>预览</span>
+      </header>
+      <div className="review-scroll">
+        <div className="review-photo">
+          <img src={selectedPhoto.previewUrl} alt={selectedPhoto.label} />
+          <span>AI 编辑封面</span>
+        </div>
+        <div className="review-thumbnails" aria-label="作品照片">
+          <span><img src={selectedPhoto.previewUrl} alt="" /></span>
+          <button type="button" onClick={onRetake} aria-label="重新选择照片">＋</button>
+        </div>
+        <label className="review-title-field">
+          <span className="sr-only">作品标题</span>
+          <input
+            value={title}
+            maxLength={30}
+            placeholder="添加标题"
+            onChange={(event) => onTitleChange(event.target.value)}
+          />
+          <small>{title.length}/30</small>
+        </label>
+        <label className="review-description-field">
+          <span className="sr-only">作品描述</span>
+          <textarea
+            value={description}
+            maxLength={200}
+            placeholder="添加作品描述..."
+            onChange={(event) => onDescriptionChange(event.target.value)}
+          />
+          <small>{description.length}/200</small>
+        </label>
+        <div className="review-topic-actions">
+          <button type="button"># 话题</button>
+          <button type="button">@ 朋友</button>
+        </div>
+        <div className="review-topic-suggestions" aria-label="推荐话题">
+          <span>#生活碎片</span>
+          <span>#记录此刻</span>
+          <span>#日常分享</span>
+        </div>
+        <button type="button" className="review-option-row">
+          <span aria-hidden="true">⌖</span>
+          <strong>选择地点</strong>
+          <i aria-hidden="true">›</i>
+        </button>
+        <button type="button" className="review-option-row">
+          <span aria-hidden="true">⌘</span>
+          <strong>添加标签</strong>
+          <i aria-hidden="true">›</i>
+        </button>
+        <button type="button" className="review-music" onClick={onOpenPicker}>
           <span>♫</span>
           <div>
             <strong>{selectedMusic?.title ?? "尚未选择音乐"}</strong>
             <small>{selectedMusic ? `${selectedMusic.artist} · ${selectedMusic.duration}` : "请返回匹配音乐"}</small>
           </div>
-          <button type="button" onClick={onOpenPicker}>更换音乐</button>
-        </div>
-        <button type="button" className="review-retake-button" onClick={onRetake}>重新拍摄</button>
-        <button type="button" className="review-publish-button" onClick={onPublish} disabled={!selectedMusic}>
-          发布作品
+          <i>更换</i>
         </button>
+      </div>
+      <div className="review-publish-bar">
+        <button type="button" className="review-share-button">
+          <FeedActionIcon name="share" />
+          分享
+        </button>
+        <button type="button" className="review-visibility-button"><span>◉</span>公开可见</button>
+        <button type="button" className="review-publish-button" onClick={onPublish} disabled={!canPublish}>
+          <span>↑</span>发作品
+        </button>
+        {!title.trim() && <small>填写标题后即可发布</small>}
+        {title.trim() && !selectedMusic?.workId && <small>请选择一首带真实原声的音爆馆音乐</small>}
       </div>
     </section>
   );
@@ -1035,6 +1188,7 @@ function MusicPicker({
   selectedPhoto,
   libraryItems,
   autoRecommendKey,
+  showAiRecommendation,
   onClose,
   onConfirm,
   onRetake,
@@ -1047,6 +1201,7 @@ function MusicPicker({
   selectedPhoto: SelectedPhoto | null;
   libraryItems: MusicItem[];
   autoRecommendKey: string | null;
+  showAiRecommendation: boolean;
   onClose: () => void;
   onConfirm: (item: MusicItem) => void;
   onRetake: () => void;
@@ -1055,7 +1210,7 @@ function MusicPicker({
   onRecommendationStarted: () => void;
   onRecommendationSettled: () => void;
 }) {
-  const [tab, setTab] = useState<MusicTab>("音乐馆");
+  const [tab, setTab] = useState<MusicTab>("音爆馆");
   const [mode, setMode] = useState<PickerMode>(autoRecommendKey ? "loading" : "grid");
   const [previewId, setPreviewId] = useState<string | null>(selectedMusicId);
   const [focusedResultId, setFocusedResultId] = useState<string | null>(null);
@@ -1290,7 +1445,7 @@ function MusicPicker({
           <>
             <div className="music-search">⌕　搜索歌名 / 歌手 / 情绪</div>
             <nav className="music-tabs" aria-label="音乐分类">
-              {(["推荐", "热门", "收藏", "音乐馆"] as MusicTab[]).map((item) => (
+              {(["推荐", "热门", "收藏", "音爆馆"] as MusicTab[]).map((item) => (
                 <button
                   type="button"
                   key={item}
@@ -1298,20 +1453,22 @@ function MusicPicker({
                   onClick={() => switchTab(item)}
                 >
                   {item}
-                  {item === "音乐馆" && <em>NEW</em>}
+                  {item === "音爆馆" && <em>NEW</em>}
                 </button>
               ))}
             </nav>
-            {tab === "音乐馆" ? (
+            {tab === "音爆馆" ? (
               <>
-                <button type="button" className="ai-recommend-button" onClick={() => void runAi()}>
-                  <span className="ai-spark">✦</span>
-                  <span>
-                    <strong>AI 一键推荐</strong>
-                    <small>{selectedPhoto ? `分析：${selectedPhoto.label}` : "请先拍摄或选择一张照片"}</small>
-                  </span>
-                  <span>›</span>
-                </button>
+                {showAiRecommendation && (
+                  <button type="button" className="ai-recommend-button" onClick={() => void runAi()}>
+                    <span className="ai-spark">✦</span>
+                    <span>
+                      <strong>AI 一键推荐</strong>
+                      <small>{selectedPhoto ? `分析：${selectedPhoto.label}` : "请先拍摄或选择一张照片"}</small>
+                    </span>
+                    <span>›</span>
+                  </button>
+                )}
                 {libraryItems.length > 0 ? (
                   <div className="library-grid">
                   {libraryItems.map((item) => (
@@ -1332,7 +1489,7 @@ function MusicPicker({
                 ) : (
                   <div className="library-grid-empty">
                     <span>♫</span>
-                    <strong>音乐馆还没有收藏</strong>
+                    <strong>音爆馆还没有收藏</strong>
                     <small>去首页点击音符按钮收藏第一篇作品</small>
                   </div>
                 )}
@@ -1357,7 +1514,7 @@ function MusicPicker({
             <h3>这次没有完成推荐</h3>
             <p>{errorMessage}</p>
             <button type="button" onClick={() => void runAi()}>重新分析</button>
-            <button type="button" className="error-back-button" onClick={() => setMode("grid")}>返回音乐馆</button>
+            <button type="button" className="error-back-button" onClick={() => setMode("grid")}>返回音爆馆</button>
           </div>
         )}
 
@@ -1395,19 +1552,10 @@ function MusicPicker({
                       setFocusedResultId(item.id);
                       preview(item.id);
                     }}
-                    aria-label={`${previewId === item.id && isPlaying ? "暂停" : "试听"} ${item.title}，匹配度 ${item.match}%，排名 ${result.rank}/${recommendations.returnedCount}`}
+                    aria-label={`${previewId === item.id && isPlaying ? "暂停" : "试听"} ${item.title}，匹配度 ${item.match}%`}
                   >
-                    <span className="rank-badge">
-                      {String(result.rank).padStart(2, "0")}
-                    </span>
                     <span className="result-vinyl-wrap">
-                      {item.coverUrl ? (
-                        <span className="result-cover-wrap">
-                          <img src={item.coverUrl} alt="" />
-                        </span>
-                      ) : (
-                        <Vinyl item={item} large playing={previewId === item.id && isPlaying} />
-                      )}
+                      <Vinyl item={item} large playing={previewId === item.id && isPlaying} />
                       <span className="play-badge">{previewId === item.id && isPlaying ? "Ⅱ" : "▶"}</span>
                     </span>
                     <h4>{item.title}</h4>
@@ -1426,7 +1574,7 @@ function MusicPicker({
             ) : (
               <div className="empty-recommendations">
                 <span>♫</span>
-                <h4>音乐馆还没有收藏作品</h4>
+                <h4>音爆馆还没有收藏作品</h4>
                 <p>先收藏图文作品，再回来进行视觉匹配。</p>
               </div>
             )}
@@ -1479,10 +1627,12 @@ function MusicPicker({
 function SuccessScreen({
   selectedMusic,
   poster,
+  title,
   onNavigate,
 }: {
   selectedMusic: MusicItem | null;
   poster: string;
+  title: string;
   onNavigate: (screen: Screen) => void;
 }) {
   return (
@@ -1494,13 +1644,43 @@ function SuccessScreen({
       <p>作品已使用「{selectedMusic?.title ?? "晚风收藏家"}」作为配乐</p>
       <div className="success-card">
         <img src={poster} alt="" />
-        <div><strong>生活碎片</strong><small>刚刚 · 图文作品</small></div>
+        <div><strong>{title}</strong><small>刚刚 · 图文作品</small></div>
         <span>♫</span>
       </div>
       <button type="button" className="success-home-button" onClick={() => onNavigate("feed")}>
         回到首页
       </button>
+      <button type="button" className="success-profile-button" onClick={() => onNavigate("profile")}>
+        查看我的作品
+      </button>
       <small className="success-note">音爆 · IN BOOM · Demo 闭环完成</small>
+    </section>
+  );
+}
+
+function PublishedWorkScreen({
+  work,
+  onBack,
+}: {
+  work: PublishedWork;
+  onBack: () => void;
+}) {
+  return (
+    <section className="screen published-work-screen">
+      <BackHeader title="我的作品" onBack={onBack} dark />
+      <video
+        src={work.videoUrl}
+        poster={work.posterUrl}
+        controls
+        autoPlay
+        playsInline
+        aria-label={`使用${work.musicTitle}发布的作品`}
+      />
+      <div className="published-work-copy">
+        <strong>{work.title}</strong>
+        {work.description && <p>{work.description}</p>}
+        <span>♫ {work.musicTitle} · {work.musicArtist}</span>
+      </div>
     </section>
   );
 }
@@ -1516,8 +1696,14 @@ export default function Home() {
   const [isScanning, setIsScanning] = useState(false);
   const [autoRecommendKey, setAutoRecommendKey] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [publishedWorks, setPublishedWorks] = useState<PublishedWork[]>([]);
+  const [activePublishedWorkId, setActivePublishedWorkId] = useState<string | null>(null);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftDescription, setDraftDescription] = useState("");
   const toastTimer = useRef<number | null>(null);
   const selectedPhotoRef = useRef<SelectedPhoto | null>(null);
+  const publishedWorksRef = useRef<PublishedWork[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1576,9 +1762,17 @@ export default function Home() {
     selectedPhotoRef.current = selectedPhoto;
   }, [selectedPhoto]);
 
+  useEffect(() => {
+    publishedWorksRef.current = publishedWorks;
+  }, [publishedWorks]);
+
   useEffect(() => () => {
     const photo = selectedPhotoRef.current;
     if (photo?.revokeOnReplace) URL.revokeObjectURL(photo.previewUrl);
+    publishedWorksRef.current.forEach((work) => {
+      URL.revokeObjectURL(work.posterUrl);
+      URL.revokeObjectURL(work.videoUrl);
+    });
   }, []);
 
   const showToast = (message: string) => {
@@ -1591,9 +1785,12 @@ export default function Home() {
     setPickerOpen(false);
     setAutoRecommendKey(null);
     setIsScanning(false);
+    if (nextScreen !== "published-work") setActivePublishedWorkId(null);
     if (nextScreen === "create" && screen !== "create") {
       replacePhoto(null);
       setSelectedMusicOverride(null);
+      setDraftTitle("");
+      setDraftDescription("");
       setState((current) => ({ ...current, selectedMusicId: null }));
     }
     setScreen(nextScreen);
@@ -1624,12 +1821,12 @@ export default function Home() {
     setPickerOpen(true);
   };
 
-  const useCapturedPhoto = (blob: Blob) => {
+  const useCapturedPhoto = (blob: Blob, source: "camera" | "upload") => {
     beginPhotoFlow({
       blob,
       previewUrl: URL.createObjectURL(blob),
-      source: "camera",
-      label: "刚刚拍摄的照片",
+      source,
+      label: source === "camera" ? "刚刚拍摄的照片" : "从手机相册选择的照片",
       revokeOnReplace: true,
     });
   };
@@ -1676,7 +1873,7 @@ export default function Home() {
         ? current.libraryWorkIds.filter((id) => id !== workId)
         : [...current.libraryWorkIds, workId],
     }));
-    showToast(isCollected ? "已从音乐馆移除" : "已收藏到音乐馆 ♪");
+    showToast(isCollected ? "已从音爆馆移除" : "已收藏到音爆馆 ♪");
   };
 
   const toggleLike = (workId: string) => {
@@ -1713,22 +1910,71 @@ export default function Home() {
     showToast("配乐已添加");
   };
 
-  const publish = () => {
-    setState((current) => ({ ...current, isPublished: true }));
-    navigate("success");
+  const createPublishedWork = async (
+    item: MusicItem,
+    content: { title: string; description: string },
+  ) => {
+    if (!selectedPhoto || !item.workId || isPublishing) {
+      if (!item.workId) showToast("请选择一首带真实原声的音爆馆音乐");
+      return;
+    }
+    const title = content.title.trim();
+    const description = content.description.trim();
+    if (!title) {
+      showToast("请填写作品标题");
+      return;
+    }
+    setIsPublishing(true);
+    setSelectedMusicOverride(item);
+    setState((current) => ({ ...current, selectedMusicId: item.id }));
+    try {
+      const form = new FormData();
+      form.append("image", selectedPhoto.blob, "photo.jpg");
+      form.append("workId", item.workId);
+      const response = await fetch("/api/published-works", {
+        method: "POST",
+        body: form,
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({})) as {
+          error?: { message?: string };
+        };
+        throw new Error(body.error?.message || "作品生成失败，请稍后重试");
+      }
+      const videoBlob = await response.blob();
+      if (videoBlob.type !== "video/mp4" || videoBlob.size === 0) {
+        throw new Error("生成的视频格式无效，请重试");
+      }
+      const publishedWork: PublishedWork = {
+        id: globalThis.crypto?.randomUUID?.() ?? `published-${Date.now()}`,
+        posterUrl: URL.createObjectURL(selectedPhoto.blob),
+        videoUrl: URL.createObjectURL(videoBlob),
+        title,
+        description,
+        musicTitle: item.title,
+        musicArtist: item.artist,
+        createdAt: Date.now(),
+      };
+      setPublishedWorks((current) => [publishedWork, ...current]);
+      setState((current) => ({ ...current, isPublished: true }));
+      setPickerOpen(false);
+      setAutoRecommendKey(null);
+      setScreen("success");
+      showToast("作品发布成功");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "作品生成失败，请重试");
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
-  const publishWithMusic = (item: MusicItem) => {
-    setSelectedMusicOverride(item);
-    setState((current) => ({
-      ...current,
-      selectedMusicId: item.id,
-      isPublished: true,
-    }));
-    setPickerOpen(false);
-    setAutoRecommendKey(null);
-    setScreen("success");
-    showToast("作品发布成功");
+  const publish = () => {
+    if (selectedMusic) {
+      void createPublishedWork(selectedMusic, {
+        title: draftTitle,
+        description: draftDescription,
+      });
+    }
   };
 
   const selectedMusic =
@@ -1745,6 +1991,7 @@ export default function Home() {
     [collectedWorks],
   );
   const defaultPoster = selectedPhoto?.previewUrl ?? works[0]?.poster ?? PRESET_PHOTOS[0].src;
+  const activePublishedWork = publishedWorks.find((work) => work.id === activePublishedWorkId) ?? null;
 
   return (
     <main className="app-stage">
@@ -1760,7 +2007,16 @@ export default function Home() {
             showToast={showToast}
           />
         )}
-        {screen === "profile" && <ProfileScreen onNavigate={navigate} />}
+        {screen === "profile" && (
+          <ProfileScreen
+            publishedWorks={publishedWorks}
+            onNavigate={navigate}
+            onOpenWork={(workId) => {
+              setActivePublishedWorkId(workId);
+              setScreen("published-work");
+            }}
+          />
+        )}
         {screen === "functions" && <FunctionsScreen onNavigate={navigate} />}
         {screen === "library" && (
           <LibraryScreen collectedWorks={collectedWorks} onNavigate={navigate} />
@@ -1784,6 +2040,10 @@ export default function Home() {
           <ReviewScreen
             selectedMusic={selectedMusic}
             selectedPhoto={selectedPhoto}
+            title={draftTitle}
+            description={draftDescription}
+            onTitleChange={setDraftTitle}
+            onDescriptionChange={setDraftDescription}
             onBack={() => setScreen("create")}
             onOpenPicker={() => {
               setAutoRecommendKey(null);
@@ -1794,7 +2054,15 @@ export default function Home() {
           />
         )}
         {screen === "success" && (
-          <SuccessScreen selectedMusic={selectedMusic} poster={defaultPoster} onNavigate={navigate} />
+          <SuccessScreen
+            selectedMusic={selectedMusic}
+            poster={defaultPoster}
+            title={draftTitle.trim()}
+            onNavigate={navigate}
+          />
+        )}
+        {screen === "published-work" && activePublishedWork && (
+          <PublishedWorkScreen work={activePublishedWork} onBack={() => navigate("profile")} />
         )}
         {pickerOpen && (
           <MusicPicker
@@ -1802,6 +2070,7 @@ export default function Home() {
             selectedPhoto={selectedPhoto}
             libraryItems={libraryItems}
             autoRecommendKey={autoRecommendKey}
+            showAiRecommendation={screen !== "review"}
             onClose={() => {
               setIsScanning(false);
               setPickerOpen(false);
@@ -1809,7 +2078,7 @@ export default function Home() {
             }}
             onConfirm={confirmMusic}
             onRetake={retakePhoto}
-            onPublish={publishWithMusic}
+            onPublish={confirmMusic}
             onRecommendationStarted={startRecommendationScan}
             onRecommendationSettled={finishRecommendationScan}
             onNeedPhoto={() => {
@@ -1817,6 +2086,13 @@ export default function Home() {
               navigate("create");
             }}
           />
+        )}
+        {isPublishing && (
+          <div className="publishing-overlay" role="status" aria-live="polite">
+            <span />
+            <strong>正在生成 MP4</strong>
+            <small>正在把照片与完整原声合成为作品…</small>
+          </div>
         )}
         {toast && <div className="toast" role="status">{toast}</div>}
       </div>

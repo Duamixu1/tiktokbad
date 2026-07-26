@@ -64,7 +64,7 @@ function analysisSummary(analysis: SceneAnalysis, lowConfidence: boolean) {
     : analysis.semantics.eventLabel;
   const description = subject || "当前画面";
   if (lowConfidence) {
-    return `检测到${description}，主情绪为${analysis.mood.primary}；目前音乐馆暂无强相关匹配，以下为相对接近结果。`;
+    return `检测到${description}，主情绪为${analysis.mood.primary}；目前音爆馆暂无强相关匹配，以下为相对接近结果。`;
   }
   return `检测到${description}，主情绪为${analysis.mood.primary}；已找到画面语义与氛围相近的收藏作品。`;
 }
@@ -160,10 +160,10 @@ export async function matchRecommendations(options: {
 
   const unknownIds = requestedIds.filter((workId) => !catalogWorks.has(workId));
   if (unknownIds.length) {
-    throw new AiMatchError(`音乐馆包含未知作品：${unknownIds.join(", ")}`);
+    throw new AiMatchError(`音爆馆包含未知作品：${unknownIds.join(", ")}`);
   }
   if (requestedIds.length === 0) {
-    throw new AiMatchError("音乐馆暂无收藏作品");
+    throw new AiMatchError("音爆馆暂无收藏作品");
   }
 
   const [analysisResult, vectorResult] = await Promise.allSettled([

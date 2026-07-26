@@ -26,7 +26,7 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(page, /savedState\.libraryDefaultVersion === LIBRARY_DEFAULT_VERSION/);
   assert.match(page, /aria-label=\{isLiked \? "取消点赞" : "点赞"\}/);
   assert.match(page, /aria-label=\{isFavorited \? "取消收藏作品" : "收藏作品"\}/);
-  assert.match(page, /aria-label=\{isCollected \? "取消收藏到音乐馆" : "收藏到音乐馆"\}/);
+  assert.match(page, /aria-label=\{isCollected \? "取消收藏到音爆馆" : "收藏到音爆馆"\}/);
   assert.match(css, /--feed-action-mask:\s*url\("\/logo\/like\.svg"\)/);
   assert.match(css, /\.action-rail \.liked \.ui-icon\s*\{[^}]*color:\s*var\(--pink\);/s);
   assert.match(page, /className="title-logo" role="img" aria-label="音爆 IN BOOM"/);
@@ -51,7 +51,7 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(page, /<span>服务插件<\/span>/);
   assert.match(page, /className="library-function"/);
   assert.match(page, /<strong>私密作品<\/strong>/);
-  assert.match(page, /抖音平台热门视频/);
+  assert.match(page, /发布你的第一条作品/);
   assert.match(css, /\.feed-video,[\s\S]*\.feed-poster\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/);
   assert.match(css, /\.feed-media\s*\{[^}]*align-items:\s*center;[^}]*background:\s*#000;/s);
   assert.match(css, /\.feed-scroll\s*\{[^}]*scroll-snap-type:\s*y mandatory;/s);
@@ -59,6 +59,15 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(page, /index < INITIAL_FEED_VIDEO_COUNT \|\|/);
   assert.match(page, /initialVideosReady && Math\.abs\(index - activeIndex\) <= 1/);
   assert.match(page, /onLoadedMetadata=/);
+  assert.match(page, /className=\{`feed-play-toggle/);
+  assert.match(page, /manuallyPausedWorkId === work\.id/);
+  assert.match(page, /aria-label=\{manuallyPausedWorkId === work\.id \? "继续播放视频" : "暂停视频"\}/);
+  assert.match(page, /className="feed-paused-icon"/);
+  assert.match(css, /url\("\/logo\/暂停图标\.svg"\)/);
+  assert.match(css, /\.camera-effect b\s*\{[^}]*url\("\/logo\/特效\.svg"\)/s);
+  assert.match(css, /\.camera-album-button span\s*\{[^}]*url\("\/media\/presets\/photo-1\.jpg"\)/s);
+  assert.doesNotMatch(css, /portrait-warm\.jpg/);
+  assert.doesNotMatch(css, /\.camera-gallery small/);
 });
 
 test("uses a real camera and calls the same-origin recommendation route", async () => {
@@ -71,14 +80,20 @@ test("uses a real camera and calls the same-origin recommendation route", async 
 
   assert.match(page, /navigator\.mediaDevices\.getUserMedia/);
   assert.match(page, /facingMode:\s*\{\s*ideal:\s*facingMode/);
-  assert.match(page, /setFacingMode\(\(current\)/);
+  assert.match(page, /setFacingMode\(\(current\) => current === "environment" \? "user" : "environment"\)/);
+  assert.match(page, /aria-label=\{`切换到\$\{facingMode === "environment" \? "前置" : "后置"\}摄像头`\}/);
   assert.match(page, /canvas\.toBlob\(/);
   assert.match(page, /1280\s*\/\s*Math\.max\(width,\s*height\)/);
   assert.match(page, /capture="environment"/);
+  assert.match(page, /onChange=\{\(event\) => void handlePhotoFile\(event, "upload"\)\}/);
+  assert.match(page, /从手机相册选择/);
+  assert.match(page, /camera-tool-rail/);
+  assert.match(page, /camera-music-pill/);
   for (const preset of ["photo-1.jpg", "photo-2.jpg", "photo-3.jpg"]) {
     assert.equal(page.split(`src: "/media/presets/${preset}"`).length - 1, 1);
   }
   assert.match(page, /label: "阳光人像"/);
+  assert.doesNotMatch(page, /<small>\{preset\.label\}<\/small>/);
   assert.doesNotMatch(page, /label: "雨天人像"/);
   assert.match(page, /AI 匹配中/);
   assert.doesNotMatch(page, /recommendation-scanner|AI 正在理解你的图片/);
@@ -97,7 +112,8 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.match(page, /name="comment"/);
   assert.match(page, /name="favorite"/);
   assert.match(page, /name="share"/);
-  assert.match(page, /\{String\(result\.rank\)\.padStart\(2, "0"\)\}/);
+  assert.doesNotMatch(page, /rank-badge|String\(result\.rank\)\.padStart/);
+  assert.match(page, /\/media\/vinyl\/work-/);
   assert.match(page, /hasRecommendationResults/);
   assert.match(page, /暂无强相关匹配，以下为相对接近结果/);
   assert.doesNotMatch(page, /AI MATCH · 真实分析|视觉 \{result\.breakdown\.visual\}/);
@@ -115,6 +131,42 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.match(route, /matchRecommendations/);
   assert.match(route, /loadValidatedAiIndex/);
   assert.doesNotMatch(route, /MATCHING_API_URL|MATCHING_API_KEY|\/v1\/match/);
+});
+
+test("generates session-only published works through a guarded same-origin route", async () => {
+  const [page, route, publisher, dockerfile] = await Promise.all([
+    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/published-works/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../lib/published-works.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Dockerfile", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(page, /fetch\("\/api\/published-works"/);
+  assert.match(page, /setPublishedWorks\(\(current\) => \[publishedWork, \.\.\.current\]\)/);
+  assert.match(page, /className="published-work-grid"/);
+  assert.match(page, /screen === "published-work"/);
+  assert.match(page, /URL\.revokeObjectURL\(work\.videoUrl\)/);
+  assert.match(page, /className="publishing-overlay"/);
+  assert.match(page, /placeholder="添加标题"/);
+  assert.match(page, /placeholder="添加作品描述\.\.\."/);
+  assert.match(page, /title,\s+description,\s+musicTitle:/);
+  assert.match(page, /<strong>\{work\.title\}<\/strong>/);
+  assert.match(page, /work\.description && <p>\{work\.description\}<\/p>/);
+  assert.match(page, /onPublish=\{confirmMusic\}/);
+  assert.match(page, /showAiRecommendation=\{screen !== "review"\}/);
+  assert.match(page, /\{showAiRecommendation && \(/);
+  assert.match(page, /className="review-share-button"[\s\S]*?<FeedActionIcon name="share" \/>/);
+  assert.match(route, /MAX_IMAGE_BYTES = 2 \* 1024 \* 1024/);
+  assert.match(route, /generatePublishedWork/);
+  assert.match(route, /"Content-Type": "video\/mp4"/);
+  assert.doesNotMatch(route, /form\.get\("audio|audioPath|previewUrl/);
+  assert.match(publisher, /knownWorkIds\.has\(workId\)/);
+  assert.match(publisher, /spawn\("ffmpeg", args/);
+  assert.match(publisher, /shell: false/);
+  assert.match(publisher, /crop=720:1280/);
+  assert.match(publisher, /"-shortest"/);
+  assert.match(publisher, /await rm\(workDir, \{ recursive: true, force: true \}\)/);
+  assert.match(dockerfile, /apt-get install -y --no-install-recommends ffmpeg/);
 });
 
 test("uses native Next.js scripts without legacy deployment runtimes", async () => {

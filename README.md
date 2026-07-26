@@ -1,12 +1,12 @@
 # 音爆 IN BOOM H5 Demo
 
-手机竖屏优先的产品演示，支持“浏览作品 → 音乐馆 → 网页拍照 → 视觉语义推荐 → 选择音乐 → 发布成功”的闭环。43 条视频默认全部已入馆，也可单独移除。
+手机竖屏优先的产品演示，支持“浏览作品 → 音爆馆 → 网页拍照/相册上传 → 视觉语义推荐 → 选择音乐 → 生成 MP4 → 我的作品播放”的闭环。43 条视频默认全部已入馆，也可单独移除。
 
-当前版本包含 43 条真实视频 Feed、默认全量入馆的音乐馆、相机式发布入口、人工可控的媒体分析采样管线，以及由 Next.js 服务端调用阿里云百炼视觉模型的真实推荐链路。收藏和发布状态仍只保存在本机 `localStorage`，不包含账号、数据库、抖音接口或正式发布能力。
+当前版本包含 43 条真实视频 Feed、默认全量入馆的音爆馆、相机与真实相册入口、人工可控的媒体分析采样管线，以及由 Next.js 服务端调用阿里云百炼视觉模型的真实推荐链路。收藏状态保存在本机 `localStorage`；生成的 MP4 仅保留在当前浏览器页面会话，不包含账号、数据库、抖音接口或长期作品存储。
 
 ## 本地开发
 
-日常开发需要 Node.js `>=22.13.0`；只有重新处理原始媒体时才需要 FFmpeg。
+日常开发需要 Node.js `>=22.13.0`。发布作品会调用 FFmpeg 合成 MP4；Docker 镜像已内置 FFmpeg，本机开发需自行安装。重新处理原始媒体时也需要 FFmpeg。
 
 ```bash
 npm install
@@ -39,7 +39,7 @@ git diff --check
 
 `npm run ai:eval` 使用版本化金标准运行同帧、留出帧、鲁棒性、人工照片和无关图评测，在 `artifacts/ai-evaluation/<run-id>/` 原子生成 HTML、JSON、CSV 报告。它默认运行全部套件，也可用 `npm run ai:eval -- --suite=human` 只运行人工照片；中途出现 Provider 错误时，用新的 `--run-id` 配合 `--resume-from=<旧 run-id>` 可复用旧报告中已成功的用例，只补跑失败部分。真实评测都会调用 API 并可能产生较多费用。
 
-`npm run ai:smoke` 是 CLI 端到端在线检查；它默认把第一篇作品的权威样本原帧作为查询图，在全部 43 篇作品中执行一次完整推荐。`npm run ai:smoke -- --representative` 会进一步检查 7 个固定代表样本，覆盖 supporting 帧、work-015 人像/风景双图、运动、毕业与江南园林画面。每个用例都要求原作品 Top 1、视觉分 100、综合分不低于 95。图片精排复用 `qwen3-vl-flash` 对当前全部候选样本做一次多图评分，不再调用付费的 `qwen3-vl-rerank` 专用接口。`ai:index`、`ai:eval`、`ai:smoke` 和运行中的推荐接口都会消耗第三方 AI API 配额；免费额度有有效期和用量上限。
+`npm run ai:smoke` 是 CLI 端到端在线检查；它默认把第一篇作品的权威样本原帧作为查询图，在全部 43 篇作品中执行一次完整推荐。`npm run ai:smoke -- --representative` 会进一步检查 7 个固定代表样本，覆盖 supporting 帧、work-015 人像/风景双图、运动、毕业与江南园林画面。每个用例都要求原作品 Top 1、视觉分 100、综合分不低于 95。图片精排复用 `qwen3-vl-flash-2026-01-22` 对当前全部候选样本做一次多图评分，不再调用付费的 `qwen3-vl-rerank` 专用接口。`ai:index`、`ai:eval`、`ai:smoke` 和运行中的推荐接口都会消耗第三方 AI API 配额；免费额度有有效期和用量上限。
 
 ## 项目结构
 
@@ -63,6 +63,7 @@ media/contact-sheets/         人工选帧联系表，不提交
 artifacts/media-analysis/     可检查的媒体分析报告，不提交
 artifacts/ai-evaluation/      可检查的 AI 排名与指标报告，不提交
 public/media/                 网页视频、封面、分析样本和音频
+public/media/vinyl/           43 张裁切优化后的拼豆唱片
 public/media/presets/         3 张固定演示照片和相机背景素材
 data/ai-index/                本地生成的 AI 索引，不提交
 docs/                         架构、HTTP 契约与部署说明
@@ -90,9 +91,9 @@ npm run ai:index
 
 ## AI 与隐私边界
 
-- 比赛版本固定使用 DashScope：画面分析与多图精排为 `qwen3-vl-flash`，图片向量为 `qwen3-vl-embedding`；后续不再进行其他 Provider/API 选型。
+- 比赛版本固定使用 DashScope：画面分析与多图精排为 `qwen3-vl-flash-2026-01-22`，图片向量为 `qwen3-vl-embedding`；后续不再进行其他 Provider/API 选型。
 - 浏览器只请求同源 `POST /api/recommendations`，看不到 API Key。
-- Next.js 服务端不把用户照片写入磁盘、索引或持久缓存。
+- 推荐接口不把用户照片写入磁盘、索引或持久缓存；发布接口仅使用请求级临时目录并在响应前清理。
 - 照片会被发送给 `.env.local` 中配置的第三方 AI API 进行分析、向量化和精排；第三方如何处理数据以其服务条款为准。
 - 任何 API 或索引失败都会返回明确错误，前端不会伪造推荐结果。
 - 预设照片未来可以缓存真实 API 结果；用户拍摄照片不得进入持久缓存。
