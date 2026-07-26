@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { CALENDAR_FALLBACK_SRC } from '../../data/calendarViews'
 
 type CalendarImageViewProps = {
@@ -10,11 +10,6 @@ type CalendarImageViewProps = {
 export function CalendarImageView({ label, src, alt }: CalendarImageViewProps) {
   const [loaded, setLoaded] = useState(false)
   const [displaySrc, setDisplaySrc] = useState(src)
-
-  useEffect(() => {
-    setLoaded(false)
-    setDisplaySrc(src)
-  }, [src])
 
   return (
     <div className="inspiration-calendar__image">

@@ -1,0 +1,90 @@
+.music-route-home {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 16px;
+  z-index: 5;
+  border: 0;
+  background: transparent;
+  color: #5b4638;
+  font: inherit;
+  cursor: pointer;
+}
+
+.music-route-loading,
+.music-island-loading,
+.music-island-not-found {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  gap: 18px;
+  padding: 32px;
+  text-align: center;
+  background: #f8e9df;
+  color: #4d342b;
+}
+
+.music-island-fallback {
+  min-height: 100dvh;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--island-accent) 55%, white), transparent 44%),
+    #f8eee7;
+  color: #432f29;
+}
+
+.music-island-fallback > header {
+  padding: max(20px, env(safe-area-inset-top)) 22px 28px;
+}
+
+.music-island-fallback > header button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.music-island-fallback > header span {
+  display: block;
+  margin-top: 50px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  opacity: 0.68;
+}
+
+.music-island-fallback > header h1 {
+  margin: 8px 0;
+  font-size: clamp(34px, 10vw, 48px);
+}
+
+.music-island-fallback > header p {
+  max-width: 30rem;
+  margin: 0;
+  line-height: 1.7;
+}
+
+.music-island-fallback__collection {
+  min-height: 55dvh;
+  border-radius: 28px 28px 0 0;
+  background: rgb(255 255 255 / 72%);
+  overflow: hidden;
+}
+
+.music-island-empty {
+  min-height: 48dvh;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.music-island-empty p {
+  margin: 0;
+  opacity: 0.68;
+}
+
+.music-island-not-found a {
+  color: inherit;
+}
