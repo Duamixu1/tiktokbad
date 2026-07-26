@@ -108,7 +108,8 @@ test("keeps the music world immersive and the collection grid inside the viewpor
     );
   }
   assert.doesNotMatch(styles, /width:\s*min\(100vw,\s*460px\)/);
-  assert.match(styles, /\.hero:has\(\.music-world-exit,\s*\.music-route-home\) \.library-tagline\s*\{[^}]*margin-left:\s*52px;/s);
+  assert.doesNotMatch(library, /收藏的每段旋律，都有自己的栖息地/);
+  assert.doesNotMatch(routeLibrary, /收藏的每段旋律，都有自己的栖息地/);
   assert.match(styles, /\.video-card\s*\{[^}]*max-height:\s*100%;[^}]*backdrop-filter:\s*blur\(24px\)/s);
   assert.match(styles, /\.video-card-icon\s*\{[^}]*border-radius:\s*50%;/s);
   assert.match(styles, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);

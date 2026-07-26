@@ -2,7 +2,7 @@
  * Scope every selector to the module root or its body-level immersive portal,
  * so importing this file cannot restyle the host application.
  */
-@scope (.music-world-root, .immersive-viewer) {
+@scope (.music-world-root, .immersive-viewer, .immersive-viewer-stage) {
 
 .music-world-root {
   font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -115,22 +115,6 @@
   font-size: clamp(38px, 11vw, 48px);
   line-height: 1.05;
   letter-spacing: -.06em;
-}
-
-.hero .library-tagline {
-  max-width: 290px;
-  margin-top: 2px;
-  color: #fff9ef;
-  font-family: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: .04em;
-}
-
-.hero:has(.music-world-exit, .music-route-home) .library-tagline {
-  max-width: min(290px, calc(100% - 52px));
-  margin-left: 52px;
 }
 
 .photo-decor {
@@ -910,15 +894,29 @@
   font-size: 11px;
 }
 
-.immersive-viewer {
+.immersive-viewer-stage {
   position: fixed;
   z-index: 1000;
   inset: 0;
-  width: 100%;
-  height: 100dvh;
+  display: grid;
+  padding: 20px;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 10%, rgb(52 54 67 / .62), transparent 38%),
+    #111216;
+}
+
+.immersive-viewer {
+  position: relative;
+  width: min(100%, 430px);
+  height: min(900px, calc(100dvh - 68px));
+  min-height: 640px;
   overflow: hidden;
+  border: 1px solid rgb(255 255 255 / .12);
+  border-radius: 34px;
   color: white;
   background: #000;
+  box-shadow: 0 26px 80px rgb(0 0 0 / .55);
   animation: immersive-in 220ms ease-out both;
 }
 
@@ -939,7 +937,7 @@
 .immersive-slide {
   position: relative;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   scroll-snap-align: start;
   scroll-snap-stop: always;
@@ -948,10 +946,26 @@
 
 .immersive-slide video {
   width: 100%;
-  height: 100%;
-  object-fit: contain;
+  height: auto;
   background: #000;
-  cursor: pointer;
+}
+
+.immersive-viewer .feed-play-toggle {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  width: auto;
+  height: auto;
+  place-items: center;
+}
+
+.immersive-viewer .feed-paused-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  background: url("/logo/暂停图标.svg") center / contain no-repeat;
+  filter: brightness(0) invert(1);
 }
 
 .immersive-scrim {
@@ -965,7 +979,7 @@
 
 .immersive-close,
 .immersive-count {
-  position: fixed;
+  position: absolute;
   z-index: 1002;
   top: max(18px, calc(env(safe-area-inset-top) + 10px));
 }
@@ -999,172 +1013,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-.immersive-play {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  width: 64px;
-  height: 64px;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, .5);
-  border-radius: 50%;
-  color: white;
-  background: rgba(0, 0, 0, .46);
-  backdrop-filter: blur(8px);
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-}
-
-.immersive-play span {
-  margin-left: 4px;
-  font-size: 22px;
-}
-
-.immersive-social {
-  position: absolute;
-  z-index: 3;
-  right: 12px;
-  bottom: max(108px, calc(env(safe-area-inset-bottom) + 86px));
-  display: flex;
-  width: 58px;
-  align-items: center;
-  flex-direction: column;
-  gap: 14px;
-  color: white;
-  text-align: center;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, .72);
-}
-
-.immersive-social > div:not(.immersive-avatar) {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.immersive-social svg {
-  width: 34px;
-  height: 34px;
-  overflow: visible;
-  fill: currentColor;
-  stroke: rgba(0, 0, 0, .2);
-  stroke-width: .5;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .28));
-}
-
-.immersive-social > div.is-active {
-  color: #ff3968;
-}
-
-.immersive-social > div.is-favorite {
-  color: #ffd34e;
-}
-
-.immersive-social > div > span {
-  color: white;
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.15;
-}
-
-.immersive-avatar {
-  position: relative;
-  display: grid;
-  width: 52px;
-  height: 52px;
-  padding: 3px;
-  place-items: center;
-  border-radius: 50%;
-  background: conic-gradient(#22d3ee, #22c55e, #facc15, #fb7185, #22d3ee);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, .28);
-}
-
-.immersive-avatar img {
-  width: 100%;
-  height: 100%;
-  border: 2px solid #111;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.immersive-avatar > span {
-  position: absolute;
-  right: 50%;
-  bottom: -8px;
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border-radius: 50%;
-  color: white;
-  background: #ff3968;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .28);
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 1;
-  transform: translateX(50%);
-}
-
-.immersive-meta {
-  position: absolute;
-  z-index: 2;
-  right: 88px;
-  bottom: max(42px, calc(env(safe-area-inset-bottom) + 26px));
-  left: 20px;
-  pointer-events: none;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, .55);
-}
-
-.immersive-meta strong {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 10px;
-  font-size: 22px;
-}
-
-.immersive-meta > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 9px;
-}
-
-.immersive-meta > div span {
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, .36);
-  backdrop-filter: blur(8px);
-  font-size: 11px;
-}
-
-.immersive-meta small {
-  color: rgba(255, 255, 255, .78);
-  font-size: 12px;
-}
-
-.immersive-hint {
-  position: fixed;
-  z-index: 1002;
-  top: max(68px, calc(env(safe-area-inset-top) + 58px));
-  right: 14px;
-  bottom: auto;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 1px;
-  margin: 0;
-  color: rgba(255, 255, 255, .74);
-  font-size: 8px;
-  letter-spacing: .06em;
-  pointer-events: none;
-}
-
 @keyframes immersive-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .immersive-viewer-stage {
+    padding: 0;
+  }
+
+  .immersive-viewer {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
 }
 
 @keyframes collection-in {
@@ -1307,24 +1172,12 @@
   display: flex;
   min-height: 64px;
   align-items: center;
-  justify-content: space-between;
   padding: 10px 16px;
 }
 
 .video-card footer span {
   color: #8b667c;
   font-size: 12px;
-}
-
-.video-card footer button {
-  min-width: 86px;
-  min-height: 44px;
-  border: 0;
-  border-radius: 999px;
-  color: white;
-  background: #ee4c7c;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 @media (max-height: 700px) {
@@ -1585,6 +1438,22 @@
   letter-spacing: .1em;
   text-align: center;
   pointer-events: none;
+}
+
+.island-hint span {
+  display: block;
+}
+
+.island-hint span + span {
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.music-world-root--embedded,
+.music-world-root--embedded .island-world {
+  height: 100%;
+  min-height: 0;
 }
 
 .world-loader {

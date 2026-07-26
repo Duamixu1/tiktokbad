@@ -89,7 +89,10 @@ export function IslandWorld({ onBack, assets }: IslandWorldProps) {
         />
       </Canvas>
 
-      <p className={`island-hint ${mode === 'collection' ? 'is-hidden' : ''}`}>拖动探索 · 双指缩放</p>
+      <p className={`island-hint ${mode === 'collection' ? 'is-hidden' : ''}`}>
+        <span>拖动探索 · 双指播放</span>
+        <span>点击猫猫试试</span>
+      </p>
       {mode === 'collection' && (
         <CollectionPage assets={sweetAssets} />
       )}

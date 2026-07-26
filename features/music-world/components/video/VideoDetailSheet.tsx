@@ -74,7 +74,6 @@ export function VideoDetailSheet({ item, onClose }: VideoDetailSheetProps) {
 
         <footer>
           <span>♫ 视频原声</span>
-          <button type="button" onClick={togglePlayback}>{playing ? '暂停' : '播放'}</button>
         </footer>
       </article>
     </div>

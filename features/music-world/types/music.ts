@@ -40,6 +40,8 @@ export interface MusicAsset {
     reason: string
     lowConfidence: boolean
   }
+  author?: string
+  caption?: string
   video?: string
   theme: string
   categories: Category[]

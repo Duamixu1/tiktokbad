@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { MusicAsset } from '../../types/music'
-import { categoryIcons } from '../../data/categories'
 
 type ImmersiveCollectionViewerProps = {
   items: MusicAsset[]
@@ -18,6 +17,8 @@ export function ImmersiveCollectionViewer({
   const videos = useRef<(HTMLVideoElement | null)[]>([])
   const [activeIndex, setActiveIndex] = useState(initialIndex)
   const [playing, setPlaying] = useState(false)
+  const [likedIds, setLikedIds] = useState<string[]>([])
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([])
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -53,6 +54,22 @@ export function ImmersiveCollectionViewer({
     else video.pause()
   }
 
+  const toggleId = (
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    id: string,
+  ) => {
+    setter((current) => current.includes(id)
+      ? current.filter((itemId) => itemId !== id)
+      : [...current, id])
+  }
+
+  const actionIcon = (name: 'like' | 'comment' | 'favorite' | 'share') => (
+    <span
+      className={`ui-icon feed-action-icon feed-action-icon-image feed-action-icon-${name}`}
+      aria-hidden="true"
+    />
+  )
+
   const updateActiveItem = () => {
     if (!feed.current) return
     const nextIndex = Math.round(feed.current.scrollTop / feed.current.clientHeight)
@@ -63,103 +80,95 @@ export function ImmersiveCollectionViewer({
   }
 
   return createPortal(
-    <section
-      className="immersive-viewer"
-      role="dialog"
-      aria-modal="true"
-      aria-label="收藏沉浸浏览"
-    >
-      <button className="immersive-close" type="button" aria-label="退出沉浸浏览" onClick={onClose}>
-        <span aria-hidden="true">×</span>
-      </button>
-      <span className="immersive-count" aria-live="polite">
-        {activeIndex + 1} / {items.length}
-      </span>
+    <div className="immersive-viewer-stage">
+      <section
+        className="immersive-viewer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="收藏沉浸浏览"
+      >
+        <button className="immersive-close" type="button" aria-label="退出沉浸浏览" onClick={onClose}>
+          <span aria-hidden="true">×</span>
+        </button>
+        <span className="immersive-count" aria-live="polite">
+          {activeIndex + 1} / {items.length}
+        </span>
 
-      <div ref={feed} className="immersive-feed" onScroll={updateActiveItem}>
-        {items.map((item, index) => (
-          <article className="immersive-slide" key={item.id}>
-            <video
-              ref={(node) => {
-                videos.current[index] = node
-              }}
-              src={item.video}
-              poster={item.cover}
-              playsInline
-              loop
-              preload={Math.abs(index - initialIndex) <= 1 ? 'metadata' : 'none'}
-              onClick={togglePlayback}
-              onPlay={() => index === activeIndex && setPlaying(true)}
-              onPause={() => index === activeIndex && setPlaying(false)}
-            />
-            <div className="immersive-scrim" aria-hidden="true" />
-            {index === activeIndex && !playing && (
-              <button className="immersive-play" type="button" aria-label={`播放${item.title}`} onClick={togglePlayback}>
-                <span aria-hidden="true">▶</span>
+        <div ref={feed} className="immersive-feed" onScroll={updateActiveItem}>
+          {items.map((item, index) => (
+          <article className="immersive-slide feed-item" key={item.id}>
+            <div className="feed-media">
+              <video
+                ref={(node) => {
+                  videos.current[index] = node
+                }}
+                className="feed-video"
+                src={item.video}
+                poster={item.cover}
+                playsInline
+                loop
+                preload={Math.abs(index - initialIndex) <= 1 ? 'metadata' : 'none'}
+                onPlay={() => index === activeIndex && setPlaying(true)}
+                onPause={() => index === activeIndex && setPlaying(false)}
+              />
+              {index === activeIndex && (
+                <button
+                  className={`feed-play-toggle${playing ? '' : ' paused'}`}
+                  type="button"
+                  aria-label={playing ? `暂停${item.title}` : `继续播放${item.title}`}
+                  onClick={togglePlayback}
+                >
+                  {!playing && <span className="feed-paused-icon" aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+            <div className="feed-shade" />
+            <aside className="action-rail" aria-label={`${item.title}作品操作`}>
+              <button type="button" aria-label={`关注${item.author ?? '作者'}`}>
+                <span className="avatar">{Array.from((item.author ?? item.title).replace('@', ''))[0]}</span>
+                <small>＋</small>
               </button>
-            )}
-            {item.socialProof && (
-              <aside className="immersive-social" aria-label={`${item.title}作品互动数据`}>
-                <div className="immersive-avatar">
-                  <img src={item.socialProof.avatarSrc} alt={`${item.socialProof.authorName ?? item.title}头像`} />
-                  {item.socialProof.showFollowBadge && <span aria-label="可关注">+</span>}
-                </div>
-                {item.socialProof.likeLabel && (
-                  <div className={item.socialProof.liked ? 'is-active' : undefined}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 20.5 4.3 13A5.1 5.1 0 0 1 11.5 5.8l.5.6.5-.6A5.1 5.1 0 0 1 19.7 13Z" />
-                    </svg>
-                    <span>{item.socialProof.likeLabel}</span>
-                  </div>
-                )}
-                {item.socialProof.commentLabel && (
-                  <div>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 10 10 0 0 1-4-.9L3 21l1.7-4.3A8.5 8.5 0 1 1 21 11.5Z" />
-                      <circle cx="8" cy="11.5" r=".7" />
-                      <circle cx="12" cy="11.5" r=".7" />
-                      <circle cx="16" cy="11.5" r=".7" />
-                    </svg>
-                    <span>{item.socialProof.commentLabel}</span>
-                  </div>
-                )}
-                {item.socialProof.favoriteLabel && (
-                  <div className={item.socialProof.favorited ? 'is-favorite' : undefined}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m12 2.7 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.3l6.2-.9Z" />
-                    </svg>
-                    <span>{item.socialProof.favoriteLabel}</span>
-                  </div>
-                )}
-                {item.socialProof.shareLabel && (
-                  <div>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m14 5 6 6-6 6v-4C8.5 13 5.5 15 3 19c.7-6.5 4.3-10 11-10Z" />
-                    </svg>
-                    <span>{item.socialProof.shareLabel}</span>
-                  </div>
-                )}
-              </aside>
-            )}
-            <div className="immersive-meta">
-              <strong><span aria-hidden="true">{item.icon}</span>{item.title}</strong>
-              <div aria-label="视觉分类">
-                {item.categories.map((category) => (
-                  <span key={category}>{categoryIcons[category]} #{category}</span>
-                ))}
+              <button
+                type="button"
+                className={likedIds.includes(item.id) ? 'liked' : ''}
+                aria-label={likedIds.includes(item.id) ? '取消点赞' : '点赞'}
+                onClick={() => toggleId(setLikedIds, item.id)}
+              >
+                {actionIcon('like')}
+                <span>{`${2 + (index % 8)}.${index % 10}万`}</span>
+              </button>
+              <button type="button" aria-label="查看评论">
+                {actionIcon('comment')}
+                <span>{286 + index * 17}</span>
+              </button>
+              <button
+                type="button"
+                className={favoriteIds.includes(item.id) ? 'favorited' : ''}
+                aria-label={favoriteIds.includes(item.id) ? '取消收藏作品' : '收藏作品'}
+                onClick={() => toggleId(setFavoriteIds, item.id)}
+              >
+                {actionIcon('favorite')}
+                <span>{favoriteIds.includes(item.id) ? '已收藏' : '收藏'}</span>
+              </button>
+              <button type="button" aria-label="转发作品">
+                {actionIcon('share')}
+                <span>分享</span>
+              </button>
+            </aside>
+            <div className="feed-copy">
+              <strong>{item.author ?? '@音爆用户'}</strong>
+              <p>{item.caption ?? item.title}</p>
+              <div className="music-ticker">
+                <span>♪</span>
+                <span>{item.title} · {item.artist ?? '视频原声'}</span>
               </div>
-              <small>♫ BGM · 视频原声</small>
             </div>
           </article>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      <p className="immersive-hint" aria-hidden="true">
-        <span>⌃</span>
-        上下滑动
-        <span>⌄</span>
-      </p>
-    </section>,
+      </section>
+    </div>,
     document.body,
   )
 }

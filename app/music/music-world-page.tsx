@@ -36,7 +36,6 @@ export function MusicWorldPage() {
             <span aria-hidden="true">←</span>
           </button>
           <p className="eyebrow">YINBO · YOUR MUSIC WORLD</p>
-          <h1 className="library-tagline">收藏的每段旋律，都有自己的栖息地</h1>
         </header>
 
         <Bookshelf

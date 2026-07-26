@@ -14,7 +14,7 @@ export function MusicLibrary({ onExit }: MusicLibraryProps) {
   const { selectedBook, view, selectBook } = navigation
 
   return (
-    <div className="music-world-root">
+    <div className={`music-world-root${onExit ? ' music-world-root--embedded' : ''}`}>
       {view === 'island' ? (
         <IslandWorld onBack={navigation.showLibrary} />
       ) : view === 'calendar' ? (
@@ -37,7 +37,6 @@ export function MusicLibrary({ onExit }: MusicLibraryProps) {
               </button>
             )}
             <p className="eyebrow">YINBO · YOUR MUSIC WORLD</p>
-            <h1 className="library-tagline">收藏的每段旋律，都有自己的栖息地</h1>
           </header>
 
           <Bookshelf

@@ -29,6 +29,8 @@ export const musicAssets: MusicAsset[] = mediaCatalog.works.map((work, index) =>
     mood: assignedCategories,
     source: 'DEFAULT',
     sourceWorkId: work.workId,
+    author: work.author,
+    caption: work.caption,
     video: work.video.url,
     theme: 'sweet',
     categories: assignedCategories,
