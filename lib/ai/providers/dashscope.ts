@@ -1,4 +1,5 @@
 import {
+  MATCH_DIMENSION_KEYS,
   MOOD_CATEGORIES,
   SCENE_ANALYSIS_VERSION,
   SCENE_EVIDENCE_ITEM_MAX_LENGTH,
@@ -7,6 +8,7 @@ import {
 import type {
   AiProviders,
   ImageInput,
+  MatchDimensionScores,
   MoodCategory,
   RerankScore,
   SceneAnalysis,
@@ -19,6 +21,8 @@ const SEMANTICS_KEYS = ["event", "eventLabel", "subjects", "scene", "objects", "
 const MOOD_KEYS = ["primary", "secondary", "scores"];
 const EVENT_PATTERN = /^[a-z0-9_]{1,40}$/u;
 const RERANK_TIMEOUT_MS = 210_000;
+const RERANK_IMAGE_MAX_PIXELS = 262_144;
+const RERANK_IMAGE_MIN_PIXELS = 65_536;
 
 export { SCENE_ANALYSIS_VERSION };
 export const DASHSCOPE_ANALYSIS_PROMPT_VERSION =
@@ -268,11 +272,7 @@ function parseRerankScores(
   candidateIds: readonly string[],
 ): RerankScore[] {
   const root = record(value);
-  if (
-    !root ||
-    Object.keys(root).length !== 1 ||
-    !Array.isArray(root.scores)
-  ) {
+  if (!root || !Array.isArray(root.scores)) {
     throw new AiProviderError("多图精排没有返回有效 scores JSON");
   }
   if (root.scores.length !== candidateIds.length) {
@@ -283,23 +283,37 @@ function parseRerankScores(
   const seenIds = new Set<string>();
   const scores = root.scores.map((value, index) => {
     const item = record(value);
+    const rawDimensions = record(item?.dimensions);
     if (
       !item ||
-      Object.keys(item).length !== 2 ||
       !Object.hasOwn(item, "id") ||
-      !Object.hasOwn(item, "score") ||
+      !Object.hasOwn(item, "dimensions") ||
       typeof item.id !== "string" ||
       !expectedIds.has(item.id) ||
       seenIds.has(item.id) ||
-      typeof item.score !== "number" ||
-      !Number.isFinite(item.score) ||
-      item.score < 0 ||
-      item.score > 1
+      !rawDimensions ||
+      MATCH_DIMENSION_KEYS.some((key) => !Object.hasOwn(rawDimensions, key))
     ) {
       throw new AiProviderError(`多图精排返回了无效结果：scores[${index}]`);
     }
+    const dimensions = Object.fromEntries(
+      MATCH_DIMENSION_KEYS.map((key) => {
+        const score = rawDimensions[key];
+        if (
+          typeof score !== "number" ||
+          !Number.isFinite(score) ||
+          score < 0 ||
+          score > 100
+        ) {
+          throw new AiProviderError(
+            `多图精排返回了无效结果：scores[${index}].dimensions.${key}`,
+          );
+        }
+        return [key, score / 100];
+      }),
+    ) as MatchDimensionScores;
     seenIds.add(item.id);
-    return { id: item.id, score: item.score };
+    return { id: item.id, dimensions };
   });
   if (seenIds.size !== expectedIds.size) {
     throw new AiProviderError("多图精排结果缺少候选");
@@ -476,7 +490,7 @@ export function createDashScopeProviders(
       },
     },
     rerank: {
-      async rerankImages(query, candidates, signal) {
+      async rerankImages(query, candidates, signal, queryProfile) {
         if (candidates.length === 0) return [];
         const candidateIds = candidates.map((candidate) => candidate.id);
         if (new Set(candidateIds).size !== candidateIds.length) {
@@ -488,23 +502,43 @@ export function createDashScopeProviders(
             {
               type: "text",
               text: [
-                "你是图片检索精排器。请把每张完整候选图分别与查询图比较，不要把不同候选的内容合并。",
-                "综合判断可见主体及人数、动作、事件、场景、构图、色彩、光线，以及阳光青春、温柔治愈、甜美元气、浪漫松弛、清冷高级、怀旧伤感、酷燃热血七类情绪氛围。",
-                "题材相同但人物状态和氛围不同不能判为高度匹配；题材不同但画面情绪和力量感高度一致可以获得较高分。",
-                "分数独立且不强制拉开：完全相同图片为0.98到1；近似同帧为0.85到0.97；语义和氛围强相关为0.65到0.84；弱相关为0.30到0.64；无关为0到0.29。",
-                `只返回严格 JSON：{"scores":[{"id":"候选ID","score":0到1}]}。必须恰好返回 ${candidates.length} 项，覆盖下面每个候选ID一次，不要解释或增加字段。`,
+                "你是固定图片库的绝对契合度评审器。请把每张完整候选图分别与查询图独立比较，不要相互比较、不要排序、不要为了拉开名次而压低分数，也不要把不同候选内容合并。",
+                "为每张候选分别评估五个0到100的整数维度：",
+                "subjectStyle=可见主体、人数、角色气质与视觉媒介/画风，例如真人摄影、拟真、二次元、3D、插画、玩偶感；",
+                "themeOutfit=题材、服装与动作，例如制服、毕业服、汉服、洛丽塔、泳装、旅行、舞蹈、运动；",
+                "sceneEvent=场景与事件，例如校园、海滩、江南园林、树林、城市夜景、毕业照；",
+                "visualTone=构图、色彩、明暗、光线、饱和度与整体视觉质感；",
+                "mood=阳光青春、温柔治愈、甜美元气、浪漫松弛、清冷高级、怀旧伤感、酷燃热血七类情绪氛围的整体接近程度。",
+                "各维度使用固定绝对标尺：近乎同一内容为95到100；高度一致为85到94；明显适配为70到84；只有部分共性为50到69；弱相关为30到49；冲突或无关为0到29。",
+                "高分必须严格：单个阳光少女与海滩泳装少女只能在mood或visualTone上高分，不能因此抬高themeOutfit或sceneEvent；单人照与多人毕业合影的subjectStyle不得超过45；校服、水手服、毕业服、洛丽塔和泳装是不同服装题材；校园日常、毕业照、海滩、树林和园林是不同场景事件。",
+                "人物性别不同应降低subjectStyle；海上游艇、海面和海滨都属于海景；江南园林、中式亭台、古建筑、团扇与古装共同构成东方古风视觉家族，不能因为都有绿植或明亮日光就把它与校园、毕业照、海景判为高场景匹配。",
+                "校服、水手服、学院风、洛丽塔、蕾丝与玩偶感可共同构成甜美萌系视觉家族；它们可以在subjectStyle和整体审美上接近，但具体服装仍应在themeOutfit中区分。",
+                "同属甜美萌系可支持subjectStyle与mood，但只有主体人数、视觉媒介、服装题材、场景事件都接近时才可给综合所需的多项高分。任一维度必须只评价自己的定义，禁止用情绪相似补偿服装或场景冲突。",
+                queryProfile
+                  ? `查询图结构化分析：${JSON.stringify(queryProfile)}`
+                  : "查询图只按可见内容判断。",
+                `只返回严格 JSON：{"scores":[{"id":"候选ID","dimensions":{"subjectStyle":0,"themeOutfit":0,"sceneEvent":0,"visualTone":0,"mood":0}}]}。必须恰好返回 ${candidates.length} 项，覆盖下面每个候选ID一次，不要解释或增加字段。`,
                 "查询图：",
               ].join(""),
             },
-            { type: "image_url", image_url: { url: dataUri(query) } },
+            {
+              type: "image_url",
+              image_url: { url: dataUri(query) },
+              min_pixels: RERANK_IMAGE_MIN_PIXELS,
+              max_pixels: RERANK_IMAGE_MAX_PIXELS,
+            },
             ...candidates.flatMap((candidate) => [
               {
                 type: "text",
-                text: `候选ID：${candidate.id}`,
+                text: candidate.profile
+                  ? `候选ID：${candidate.id}；候选结构化分析：${JSON.stringify(candidate.profile)}`
+                  : `候选ID：${candidate.id}`,
               },
               {
                 type: "image_url",
                 image_url: { url: dataUri(candidate.image) },
+                min_pixels: RERANK_IMAGE_MIN_PIXELS,
+                max_pixels: RERANK_IMAGE_MAX_PIXELS,
               },
             ]),
           ],
@@ -519,6 +553,7 @@ export function createDashScopeProviders(
               model: config.rerankModel,
               messages: requestMessages,
               response_format: { type: "json_object" },
+              enable_thinking: false,
               temperature: 0,
               max_tokens: 4096,
             },
@@ -562,7 +597,7 @@ export function createDashScopeProviders(
                 type: "text",
                 text: [
                   `上一份 JSON 未通过校验：${issue}。`,
-                  "只修正 JSON 结构、候选 ID 覆盖和 score 数字类型或范围，保留上一份对各候选的视觉判断；",
+                  "只修正 JSON 结构、候选 ID 覆盖和五个 dimensions 数字类型或0到100范围，保留上一份对各候选的视觉判断；",
                   `严格返回同一结构并恰好覆盖这 ${candidateIds.length} 个候选 ID 一次，不要解释。`,
                   `唯一允许的候选 ID 列表为：${JSON.stringify(candidateIds)}。`,
                 ].join(""),

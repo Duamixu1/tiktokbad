@@ -38,11 +38,24 @@ export type ImageInput = {
 export type RerankImageCandidate = {
   id: string;
   image: ImageInput;
+  profile?: SceneAnalysis;
 };
+
+export const MATCH_DIMENSION_KEYS = [
+  "subjectStyle",
+  "themeOutfit",
+  "sceneEvent",
+  "visualTone",
+  "mood",
+] as const;
+
+export type MatchDimension = typeof MATCH_DIMENSION_KEYS[number];
+
+export type MatchDimensionScores = Record<MatchDimension, number>;
 
 export type RerankScore = {
   id: string;
-  score: number;
+  dimensions: MatchDimensionScores;
 };
 
 export interface ImageAnalysisProvider {
@@ -58,6 +71,7 @@ export interface ImageRerankProvider {
     query: ImageInput,
     candidates: RerankImageCandidate[],
     signal?: AbortSignal,
+    queryProfile?: SceneAnalysis,
   ): Promise<RerankScore[]>;
 }
 
@@ -146,8 +160,11 @@ export type RecommendationResult = {
     matchedSampleId: string;
     matchScore: number;
     breakdown: {
-      visual: number;
-      rerank: number;
+      retrieval: number;
+      subjectStyle: number;
+      themeOutfit: number;
+      sceneEvent: number;
+      visualTone: number;
       mood: number;
     };
     reason: string;

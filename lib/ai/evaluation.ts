@@ -39,7 +39,7 @@ export type EvaluationAcceptance = {
     minimumHits: number;
   };
   expectedWorkId?: string;
-  expectedVisualScore?: number;
+  expectedRetrievalScore?: number;
   requireLowConfidence?: boolean;
 };
 
@@ -561,12 +561,12 @@ export function scoreEvaluationCase(
       first.items[0]?.workId === definition.acceptance.expectedWorkId,
       `Top 1=${first.items[0]?.workId || "无"}；期望 ${definition.acceptance.expectedWorkId}`,
     );
-    if (definition.acceptance.expectedVisualScore !== undefined) {
+    if (definition.acceptance.expectedRetrievalScore !== undefined) {
       addCheck(
         checks,
-        "expected_visual_score",
-        expectedItem?.breakdown.visual === definition.acceptance.expectedVisualScore,
-        `视觉分=${expectedItem?.breakdown.visual ?? "缺失"}；期望 ${definition.acceptance.expectedVisualScore}`,
+        "expected_retrieval_score",
+        expectedItem?.breakdown.retrieval === definition.acceptance.expectedRetrievalScore,
+        `召回分=${expectedItem?.breakdown.retrieval ?? "缺失"}；期望 ${definition.acceptance.expectedRetrievalScore}`,
       );
     }
   }

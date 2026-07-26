@@ -76,8 +76,11 @@ function recommendation(
       matchedSampleId: `${workId}-sample-01`,
       matchScore: 95 - index,
       breakdown: {
-        visual: 94 - index,
-        rerank: 96 - index,
+        retrieval: 94 - index,
+        subjectStyle: 96 - index,
+        themeOutfit: 95 - index,
+        sceneEvent: 94 - index,
+        visualTone: 93 - index,
         mood: 93 - index,
       },
       reason: "mock 推荐理由",

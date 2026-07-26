@@ -160,8 +160,11 @@ function rankingsCsv(report: EvaluationReport) {
     "work_id",
     "matched_sample_id",
     "match_score",
-    "visual",
-    "rerank",
+    "retrieval",
+    "subject_style",
+    "theme_outfit",
+    "scene_event",
+    "visual_tone",
     "mood",
     "relevance_grade",
     "relevance_note",
@@ -177,8 +180,11 @@ function rankingsCsv(report: EvaluationReport) {
         item.workId,
         item.matchedSampleId,
         String(item.matchScore),
-        String(item.breakdown.visual),
-        String(item.breakdown.rerank),
+        String(item.breakdown.retrieval),
+        String(item.breakdown.subjectStyle),
+        String(item.breakdown.themeOutfit),
+        String(item.breakdown.sceneEvent),
+        String(item.breakdown.visualTone),
         String(item.breakdown.mood),
         item.relevanceGrade === null ? "" : String(item.relevanceGrade),
         item.relevanceNote || "",
@@ -237,8 +243,11 @@ function htmlReport(report: EvaluationReport) {
         <td>${item.rank}</td>
         <td>${escapeHtml(item.workId)}</td>
         <td>${item.matchScore}</td>
-        <td>${item.breakdown.visual}</td>
-        <td>${item.breakdown.rerank}</td>
+        <td>${item.breakdown.retrieval}</td>
+        <td>${item.breakdown.subjectStyle}</td>
+        <td>${item.breakdown.themeOutfit}</td>
+        <td>${item.breakdown.sceneEvent}</td>
+        <td>${item.breakdown.visualTone}</td>
         <td>${item.breakdown.mood}</td>
         <td>${item.relevanceGrade === null ? "未标注" : item.relevanceGrade}</td>
         <td>${escapeHtml(item.reason)}</td>
@@ -284,7 +293,7 @@ function htmlReport(report: EvaluationReport) {
           <summary>全部候选排名（${result.rankings.length}）</summary>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>排名</th><th>作品</th><th>总分</th><th>视觉</th><th>精排</th><th>情绪</th><th>人工相关度</th><th>理由</th></tr></thead>
+              <thead><tr><th>排名</th><th>作品</th><th>总分</th><th>召回</th><th>主体/画风</th><th>题材/服装</th><th>场景/事件</th><th>视觉调性</th><th>情绪</th><th>人工相关度</th><th>理由</th></tr></thead>
               <tbody>${rankings}</tbody>
             </table>
           </div>
