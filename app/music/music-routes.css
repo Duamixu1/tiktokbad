@@ -1,13 +1,25 @@
 .music-route-home {
   position: absolute;
-  top: max(14px, env(safe-area-inset-top));
+  top: max(18px, env(safe-area-inset-top));
   left: 16px;
   z-index: 5;
-  border: 0;
-  background: transparent;
-  color: #5b4638;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 50%;
+  color: #fffaf3;
+  background: rgb(45 20 12 / 30%);
+  backdrop-filter: blur(8px);
   font: inherit;
   cursor: pointer;
+}
+
+.music-route-home span[aria-hidden="true"] {
+  font-size: 20px;
+  line-height: 1;
 }
 
 .music-route-loading,
@@ -21,22 +33,6 @@
   text-align: center;
   background: #f8e9df;
   color: #4d342b;
-}
-
-.music-favorites-entry {
-  display: flex;
-  width: min(100%, 320px);
-  min-height: 44px;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 auto 10px;
-  padding: 0 16px;
-  border: 1px solid rgb(91 70 56 / 16%);
-  border-radius: 999px;
-  color: #5b4638;
-  background: rgb(255 255 255 / 52%);
-  font: inherit;
-  cursor: pointer;
 }
 
 .music-island-fallback {

@@ -10,7 +10,7 @@ import {
 } from "@/lib/recommendations";
 import { recommendationToMusicAsset } from "@/features/music-world/adapters/from-recommendation";
 import { useMusicWorldFavorites } from "@/features/music-world/hooks/useMusicWorldFavorites";
-import sourceCatalog from "@/media/catalog-source.json";
+import { mediaCatalog, type MediaCatalog } from "@/lib/media-catalog";
 
 type Screen =
   | "feed"
@@ -58,23 +58,6 @@ type DemoState = {
   isPublished: boolean;
 };
 
-type RuntimeCatalog = {
-  works: Array<{
-    workId: string;
-    author: string;
-    caption: string;
-    video: { url: string; durationSeconds: number };
-    cover: { url: string };
-    music: {
-      id: string;
-      title: string;
-      artist: string;
-      durationSeconds: number;
-      previewUrl: string;
-    };
-  }>;
-};
-
 type SelectedPhoto = {
   blob: Blob;
   previewUrl: string;
@@ -95,7 +78,7 @@ type PublishedWork = {
 };
 
 const STORAGE_KEY = "douyin-music-assistant-demo:v2";
-const LIBRARY_DEFAULT_VERSION = 1;
+const LIBRARY_DEFAULT_VERSION = 2;
 const INITIAL_FEED_VIDEO_COUNT = 2;
 const PALETTES = [
   "sunset", "orange", "rain", "dusk", "blue",
@@ -135,34 +118,7 @@ function durationLabel(durationSeconds: number) {
   return `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 }
 
-function fallbackWorks(): DemoWork[] {
-  return sourceCatalog.works.map(({ number, author, caption }, index) => {
-    const padded = String(number).padStart(3, "0");
-    const workId = `work-${padded}`;
-    const poster = `/media/catalog/${workId}/poster.jpg`;
-    return {
-      id: workId,
-      author: `@${author}`,
-      caption,
-      video: `/media/catalog/${workId}/video.mp4`,
-      poster,
-      music: {
-        id: `music-${padded}`,
-        title: `${author}的原声`,
-        artist: author,
-        duration: "--:--",
-        match: 0,
-        reason: "来自收藏作品的原声音轨",
-        palette: PALETTES[index % PALETTES.length],
-        previewUrl: `/media/catalog/${workId}/audio.m4a`,
-        coverUrl: poster,
-        workId,
-      },
-    };
-  });
-}
-
-function worksFromCatalog(catalog: RuntimeCatalog): DemoWork[] {
+function worksFromCatalog(catalog: MediaCatalog): DemoWork[] {
   return catalog.works.map((work, index) => ({
     id: work.workId,
     author: work.author,
@@ -184,7 +140,7 @@ function worksFromCatalog(catalog: RuntimeCatalog): DemoWork[] {
   }));
 }
 
-const initialWorks = fallbackWorks();
+const initialWorks = worksFromCatalog(mediaCatalog);
 
 const platformMusicItems: MusicItem[] = [
   {
@@ -1718,7 +1674,7 @@ function PublishedWorkScreen({
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("feed");
-  const [works, setWorks] = useState<DemoWork[]>(initialWorks);
+  const works = initialWorks;
   const [state, setState] = useState<DemoState>(initialState);
   const [selectedMusicOverride, setSelectedMusicOverride] = useState<MusicItem | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<SelectedPhoto | null>(null);
@@ -1735,27 +1691,6 @@ export default function Home() {
   const toastTimer = useRef<number | null>(null);
   const selectedPhotoRef = useRef<SelectedPhoto | null>(null);
   const publishedWorksRef = useRef<PublishedWork[]>([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let messageTimer: number | undefined;
-    void fetch("/media/catalog/catalog.json", { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("catalog unavailable");
-        return response.json() as Promise<RuntimeCatalog>;
-      })
-      .then((catalog) => setWorks(worksFromCatalog(catalog)))
-      .catch((error) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
-          setToast("媒体尚未生成，请先运行媒体准备");
-          messageTimer = window.setTimeout(() => setToast(null), 2600);
-        }
-      });
-    return () => {
-      controller.abort();
-      if (messageTimer) window.clearTimeout(messageTimer);
-    };
-  }, []);
 
   useEffect(() => {
     const restoreTimer = window.setTimeout(() => {

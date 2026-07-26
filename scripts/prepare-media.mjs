@@ -14,8 +14,9 @@ import path from "node:path";
 import process from "node:process";
 
 const root = process.cwd();
-const sourceVideoDir = path.join(root, "video");
-const sourceScreenshotDir = path.join(root, "name");
+const sourceMediaRoot = path.join(root, "source-media");
+const sourceVideoDir = path.join(sourceMediaRoot, "videos");
+const sourceScreenshotDir = path.join(sourceMediaRoot, "screenshots");
 const sourceManifestPath = path.join(root, "media", "catalog-source.json");
 const outputRoot = path.join(root, "public", "media", "catalog");
 const catalogPath = path.join(outputRoot, "catalog.json");
@@ -233,10 +234,10 @@ async function validateNumberedFiles(works) {
   const issues = [];
 
   if (JSON.stringify(videoNames.sort((a, b) => Number.parseInt(a) - Number.parseInt(b))) !== JSON.stringify(expectedNames)) {
-    issues.push(`video/ 应包含：${expectedNames.join(", ")}`);
+    issues.push(`source-media/videos/ 应包含：${expectedNames.join(", ")}`);
   }
   if (JSON.stringify(screenshotNames.sort((a, b) => Number.parseInt(a) - Number.parseInt(b))) !== JSON.stringify(expectedScreenshots)) {
-    issues.push(`name/ 应包含：${expectedScreenshots.join(", ")}`);
+    issues.push(`source-media/screenshots/ 应包含：${expectedScreenshots.join(", ")}`);
   }
   if (issues.length) fail(issues.join("\n"));
 
@@ -661,7 +662,7 @@ async function writeMediaAnalysisReport(catalog, results) {
       number: work.order,
       author: work.author,
       caption: work.caption,
-      sourceVideo: `video/${work.order}.mp4`,
+      sourceVideo: `source-media/videos/${work.order}.mp4`,
       sourceVideoSha256: result.state.sourceHash,
       sourceDurationSeconds: result.state.sourceDurationSeconds,
       contentType: work.analysis.contentType,

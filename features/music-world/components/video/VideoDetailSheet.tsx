@@ -10,7 +10,6 @@ type VideoDetailSheetProps = {
 export function VideoDetailSheet({ item, onClose }: VideoDetailSheetProps) {
   const video = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
-  const cropZoom = item.id === 'sweet-cat' ? 1.55 : item.id === 'sweet-candy' ? 1.7 : 1
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -36,9 +35,11 @@ export function VideoDetailSheet({ item, onClose }: VideoDetailSheetProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <header>
-          <span className="video-card-icon" aria-hidden="true">{item.icon}</span>
+          <span className="video-card-icon" aria-hidden="true">
+            <img src={item.cover} alt="" />
+          </span>
           <div>
-            <p>甜系元气岛 · 音乐收藏</p>
+            <p>{item.artist ?? '音爆馆'} · 音乐收藏</p>
             <h2 id="video-card-title">{item.title}</h2>
           </div>
           <button className="video-close" type="button" aria-label="关闭视频" onClick={onClose}>
@@ -57,8 +58,6 @@ export function VideoDetailSheet({ item, onClose }: VideoDetailSheetProps) {
             ref={video}
             src={item.video}
             poster={item.cover}
-            className={cropZoom > 1 ? 'video-cropped' : undefined}
-            style={{ '--video-zoom': cropZoom } as React.CSSProperties}
             playsInline
             preload="metadata"
             onPlay={() => setPlaying(true)}

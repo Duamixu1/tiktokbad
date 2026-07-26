@@ -22,17 +22,12 @@ export function IslandRouteClient({ id }: { id: IslandRouteId }) {
   const router = useRouter();
   const island = islandRouteData[id];
   const {
-    importedAssets,
     recordIslandVisit,
     storageReady,
   } = useMusicWorldFavorites();
-  const assets = [...importedAssets, ...musicAssets]
-    .filter((asset, index, all) =>
-      all.findIndex((candidate) => candidate.id === asset.id) === index
-    )
-    .filter((asset) =>
-    asset.categories.includes(island.title),
-  );
+  const assets = id === "sweet"
+    ? musicAssets
+    : musicAssets.filter((asset) => asset.categories.includes(island.title));
 
   useEffect(() => {
     if (storageReady) recordIslandVisit(id);

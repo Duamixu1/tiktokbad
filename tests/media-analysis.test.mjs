@@ -92,6 +92,9 @@ test("media tooling exposes fallback sampling and contact sheets", async () => {
   assert.match(script, /drawbox=x=0:y=0/);
   assert.match(script, /source\.contentCrop/);
   assert.match(script, /sourceCrop:\s*contentCrop/);
+  assert.match(script, /sourceMediaRoot = path\.join\(root, "source-media"\)/);
+  assert.match(script, /path\.join\(sourceMediaRoot, "videos"\)/);
+  assert.match(script, /path\.join\(sourceMediaRoot, "screenshots"\)/);
   assert.match(script, /--contact-sheets/);
   assert.match(script, /artifacts", "media-analysis/);
   assert.match(script, /媒体分析报告/);

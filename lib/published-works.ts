@@ -3,12 +3,12 @@ import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import sourceCatalog from "../media/catalog-source.json" with { type: "json" };
+import { mediaCatalog } from "./media-catalog.ts";
 
 const GENERATION_TIMEOUT_MS = 60_000;
 const MAX_ERROR_OUTPUT = 8_000;
 const knownWorkIds = new Set(
-  sourceCatalog.works.map(({ number }) => `work-${String(number).padStart(3, "0")}`),
+  mediaCatalog.works.map(({ workId }) => workId),
 );
 
 export class PublishedWorkError extends Error {
