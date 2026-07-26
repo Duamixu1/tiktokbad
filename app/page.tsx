@@ -80,6 +80,7 @@ type SelectedPhoto = {
 
 const STORAGE_KEY = "douyin-music-assistant-demo:v2";
 const LIBRARY_DEFAULT_VERSION = 1;
+const INITIAL_FEED_VIDEO_COUNT = 2;
 const PALETTES = [
   "sunset", "orange", "rain", "dusk", "blue",
   "rose", "green", "coffee", "cloud", "film",
@@ -388,6 +389,10 @@ function FeedScreen({
   const feedRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
   const [activeIndex, setActiveIndex] = useState(0);
+  const [readyInitialVideoIds, setReadyInitialVideoIds] = useState<string[]>([]);
+  const initialVideosReady = works
+    .slice(0, INITIAL_FEED_VIDEO_COUNT)
+    .every((work) => readyInitialVideoIds.includes(work.id));
 
   useEffect(() => {
     const root = feedRef.current;
@@ -439,7 +444,9 @@ function FeedScreen({
           const isLiked = (state.likeWorkIds ?? []).includes(work.id);
           const isFavorited = state.favoriteWorkIds.includes(work.id);
           const isCollected = state.libraryWorkIds.includes(work.id);
-          const shouldMountVideo = Math.abs(index - activeIndex) <= 1;
+          const shouldMountVideo =
+            index < INITIAL_FEED_VIDEO_COUNT ||
+            (initialVideosReady && Math.abs(index - activeIndex) <= 1);
           return (
             <article className="feed-item" data-index={index} key={work.id}>
               <div className="feed-media">
@@ -456,6 +463,12 @@ function FeedScreen({
                     loop
                     playsInline
                     preload={index === activeIndex ? "auto" : "metadata"}
+                    onLoadedMetadata={() => {
+                      if (index >= INITIAL_FEED_VIDEO_COUNT) return;
+                      setReadyInitialVideoIds((current) =>
+                        current.includes(work.id) ? current : [...current, work.id]
+                      );
+                    }}
                     aria-label={`${work.author} 的作品`}
                   />
                 ) : (

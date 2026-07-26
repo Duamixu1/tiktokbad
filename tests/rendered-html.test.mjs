@@ -55,7 +55,10 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.match(css, /\.feed-video,[\s\S]*\.feed-poster\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/);
   assert.match(css, /\.feed-media\s*\{[^}]*align-items:\s*center;[^}]*background:\s*#000;/s);
   assert.match(css, /\.feed-scroll\s*\{[^}]*scroll-snap-type:\s*y mandatory;/s);
-  assert.match(page, /Math\.abs\(index - activeIndex\) <= 1/);
+  assert.match(page, /INITIAL_FEED_VIDEO_COUNT = 2/);
+  assert.match(page, /index < INITIAL_FEED_VIDEO_COUNT \|\|/);
+  assert.match(page, /initialVideosReady && Math\.abs\(index - activeIndex\) <= 1/);
+  assert.match(page, /onLoadedMetadata=/);
 });
 
 test("uses a real camera and calls the same-origin recommendation route", async () => {
