@@ -63,7 +63,7 @@ type ApiErrorBody = {
   };
 };
 
-export const RECOMMENDATION_REQUEST_TIMEOUT_MS = 115_000;
+export const RECOMMENDATION_REQUEST_TIMEOUT_MS = 190_000;
 
 export async function requestRecommendations(
   image: Blob,

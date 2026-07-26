@@ -103,10 +103,10 @@ test("uses a real camera and calls the same-origin recommendation route", async 
   assert.match(client, /form\.append\("image"/);
   assert.match(client, /form\.append\("libraryWorkIds"/);
   assert.match(client, /fetch\("\/api\/recommendations"/);
-  assert.match(client, /RECOMMENDATION_REQUEST_TIMEOUT_MS = 115_000/);
+  assert.match(client, /RECOMMENDATION_REQUEST_TIMEOUT_MS = 190_000/);
   assert.match(client, /AI 匹配等待时间过长，请重新尝试/);
   assert.match(route, /MAX_IMAGE_BYTES = 2 \* 1024 \* 1024/);
-  assert.match(route, /RECOMMENDATION_TIMEOUT_MS = 110_000/);
+  assert.match(route, /RECOMMENDATION_TIMEOUT_MS = 180_000/);
   assert.match(route, /matchRecommendations/);
   assert.match(route, /loadValidatedAiIndex/);
   assert.doesNotMatch(route, /MATCHING_API_URL|MATCHING_API_KEY|\/v1\/match/);
