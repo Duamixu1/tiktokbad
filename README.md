@@ -13,7 +13,7 @@ npm install
 cp .env.example .env.local
 ```
 
-仓库已包含网页播放所需的优化媒体和 3 张固定演示照片。媒体管线会遮蔽下载视频左上角与右下角的抖音水印区域，检测真实画面边界后再裁剪转码，避免水印让主体缩成小块。只有拿到共享的原始 `video/`、`name/` 素材并需要重新转码或选帧时，才运行 `npm run media:prepare`。
+仓库已包含网页播放所需的优化媒体和 3 张固定演示照片。媒体管线会遮蔽下载视频左上角与右下角的抖音水印区域，检测真实画面边界后再裁剪转码，避免水印让主体缩成小块。只有拿到共享的 `source-media/videos`、`source-media/screenshots` 原始素材并需要重新转码或选帧时，才运行 `npm run media:prepare`。
 
 在 `.env.local` 中填写 `DASHSCOPE_API_KEY`，然后生成本地向量索引：
 
@@ -59,6 +59,8 @@ scripts/
 data/ai-evaluation/           人工金标准与评测集配置
 data/ai-evaluation/queries/   为复现历史报告保留的人工查询原图
 media/catalog-source.json     作品信息及权威分析样本配置
+source-media/                 原始视频、截图和拼豆唱片素材的英文统一入口
+vinyl-artwork-source/         43 张拼豆唱片原始 PNG（由旧中文目录改名）
 media/contact-sheets/         人工选帧联系表，不提交
 artifacts/media-analysis/     可检查的媒体分析报告，不提交
 artifacts/ai-evaluation/      可检查的 AI 排名与指标报告，不提交
@@ -70,7 +72,7 @@ docs/                         架构、HTTP 契约与部署说明
 tests/                        不访问公网的单元和结构测试
 ```
 
-原始 `video/`、`name/` 保留在本机或团队共享盘，不进入普通 Git 历史；固定演示照片位于 `public/media/presets/photo-1.jpg`～`photo-3.jpg`，网页优化媒体位于 `public/media/catalog/`，两者均随代码提交，使新成员克隆后可直接演示完整流程。媒体处理与 AI 索引仍是两条独立的增量流程。
+产品运行时统一读取 `public/media/catalog/catalog.json` 的 43 条作品，音爆馆不再维护另一套硬编码内容。原始素材通过 `source-media/videos`、`source-media/screenshots` 和 `source-media/vinyl-artwork` 这三个英文入口供生成脚本使用；受兼容约束，旧的本机 `video/`、`name/` 目录仍保留并由前两项软链接指向，不进入普通 Git 历史。固定演示照片位于 `public/media/presets/photo-1.jpg`～`photo-3.jpg`，网页优化媒体位于 `public/media/catalog/`，两者均随代码提交，使新成员克隆后可直接演示完整流程。媒体处理与 AI 索引仍是两条独立的增量流程。
 
 ## 标注分析样本
 

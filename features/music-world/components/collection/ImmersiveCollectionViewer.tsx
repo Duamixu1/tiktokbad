@@ -85,10 +85,6 @@ export function ImmersiveCollectionViewer({
               }}
               src={item.video}
               poster={item.cover}
-              className={item.id === 'sweet-cat' || item.id === 'sweet-candy' ? 'immersive-video-cropped' : undefined}
-              style={{
-                '--immersive-zoom': item.id === 'sweet-cat' ? 2.35 : item.id === 'sweet-candy' ? 2.55 : 1,
-              } as React.CSSProperties}
               playsInline
               loop
               preload={Math.abs(index - initialIndex) <= 1 ? 'metadata' : 'none'}

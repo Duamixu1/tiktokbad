@@ -1,8 +1,7 @@
-import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import type { Group } from 'three'
-import { MusicPoint } from '../music/MusicPoint'
+import { MathUtils, type Group } from 'three'
 import { musicAssets } from '../../data/musicAssets'
 import type { MusicAsset } from '../../types/music'
 
@@ -30,17 +29,84 @@ type SweetIslandProps = {
   onSelectAsset: (item: MusicAsset) => void
 }
 
-const sweetWorldAssets = musicAssets.filter((item) => item.theme === 'sweet' && item.position)
+type InteractiveModelProps = {
+  asset: MusicAsset
+  children: ReactNode
+  name: string
+  position: readonly [number, number, number]
+  rotation?: readonly [number, number, number]
+  scale: number
+  floatAmplitude?: number
+  floatSpeed?: number
+  onSelect: (item: MusicAsset) => void
+}
 
-function MusicPointLayer({ onSelectAsset }: SweetIslandProps) {
+function InteractiveModel({
+  asset,
+  children,
+  name,
+  position,
+  rotation,
+  scale,
+  floatAmplitude = 0,
+  floatSpeed = 1,
+  onSelect,
+}: InteractiveModelProps) {
+  const feedback = useRef<Group>(null)
+  const selectionTimer = useRef<number | null>(null)
+  const [hovered, setHovered] = useState(false)
+  const [pressed, setPressed] = useState(false)
+
+  useEffect(() => () => {
+    if (selectionTimer.current !== null) window.clearTimeout(selectionTimer.current)
+  }, [])
+
+  useFrame(({ clock }, delta) => {
+    if (!feedback.current) return
+    const easing = 1 - Math.exp(-delta * 14)
+    const targetScale = pressed ? 1.13 : hovered ? 1.05 : 1
+    const currentScale = feedback.current.scale.x
+    feedback.current.scale.setScalar(MathUtils.lerp(currentScale, targetScale, easing))
+    const floatOffset = Math.sin(clock.elapsedTime * floatSpeed) * floatAmplitude
+    feedback.current.position.y = MathUtils.lerp(
+      feedback.current.position.y,
+      floatOffset + (pressed ? 0.12 : 0),
+      easing,
+    )
+  })
+
+  const selectModel = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation()
+    setPressed(true)
+    if (selectionTimer.current !== null) window.clearTimeout(selectionTimer.current)
+    selectionTimer.current = window.setTimeout(() => {
+      setPressed(false)
+      onSelect(asset)
+    }, 180)
+  }
+
   return (
-    <group name="MusicPointLayer">
-      {sweetWorldAssets.map((item, index) => (
-        <MusicPoint key={item.id} item={item} index={index} onSelect={onSelectAsset} />
-      ))}
+    <group position={position} rotation={rotation} scale={scale}>
+      <group
+        ref={feedback}
+        name={name}
+        userData={{ musicAssetId: asset.id }}
+        onClick={selectModel}
+        onPointerOver={(event) => {
+          event.stopPropagation()
+          setHovered(true)
+        }}
+        onPointerOut={() => setHovered(false)}
+      >
+        {children}
+      </group>
     </group>
   )
 }
+
+const catAsset = musicAssets.find((item) => item.id === 'work-020')!
+const lollipopAsset = musicAssets.find((item) => item.id === 'work-005')!
+const rainbowAsset = musicAssets.find((item) => item.id === 'work-028')!
 
 export function SweetIsland({ onSelectAsset }: SweetIslandProps) {
   const island = useGLTF('/music-world/models/sweet/Island.glb')
@@ -49,27 +115,25 @@ export function SweetIsland({ onSelectAsset }: SweetIslandProps) {
   const rainbow = useGLTF('/music-world/models/sweet/Rainbow.glb')
   const cat = useGLTF('/music-world/models/sweet/Marsey.glb')
   const islandWorld = useRef<Group>(null)
-  const lollipopFloat = useRef<Group>(null)
 
   useFrame(({ clock }) => {
     const time = clock.elapsedTime
     if (islandWorld.current) islandWorld.current.position.y = Math.sin(time * 0.55) * 0.08
-    if (lollipopFloat.current) lollipopFloat.current.position.y = Math.sin(time * 1.1) * 0.08
   })
 
   return (
     <group name="SweetIsland">
       {/* Background atmosphere: the supplied rainbow GLB also contains its clouds. */}
-      <group
+      <InteractiveModel
+        asset={rainbowAsset}
+        name="RainbowMusicModel"
         position={composition.rainbow.position}
         scale={composition.rainbow.scale}
         rotation={[Math.PI / 2, 0, 0]}
+        onSelect={onSelectAsset}
       >
-        <primitive
-          object={rainbow.scene}
-          scale={45}
-        />
-      </group>
+        <primitive object={rainbow.scene} scale={45} />
+      </InteractiveModel>
 
       {/* Foreground diorama: decorations move with the floating island. */}
       <group ref={islandWorld}>
@@ -77,15 +141,18 @@ export function SweetIsland({ onSelectAsset }: SweetIslandProps) {
           <primitive object={island.scene} scale={3} position={[0, -1.45, 0]} />
         </group>
 
-        <group
+        <InteractiveModel
+          asset={lollipopAsset}
+          name="LollipopMusicModel"
           position={composition.lollipop.position}
           scale={composition.lollipop.scale}
           rotation={[0, -Math.PI / 2, -0.08]}
+          floatAmplitude={0.08}
+          floatSpeed={1.1}
+          onSelect={onSelectAsset}
         >
-          <group ref={lollipopFloat}>
-            <primitive object={lollipop.scene} scale={0.3} />
-          </group>
-        </group>
+          <primitive object={lollipop.scene} scale={0.3} />
+        </InteractiveModel>
 
         <group
           position={composition.mushrooms.position}
@@ -95,14 +162,16 @@ export function SweetIsland({ onSelectAsset }: SweetIslandProps) {
           <primitive object={mushrooms.scene} scale={2.43} position={[0.2, 2, 0]} />
         </group>
 
-        <primitive
-          object={cat.scene}
+        <InteractiveModel
+          asset={catAsset}
+          name="CatMusicModel"
           scale={composition.cat.scale}
           position={composition.cat.position}
           rotation={[0.02, 0, 0]}
-        />
-
-        <MusicPointLayer onSelectAsset={onSelectAsset} />
+          onSelect={onSelectAsset}
+        >
+          <primitive object={cat.scene} />
+        </InteractiveModel>
       </group>
     </group>
   )

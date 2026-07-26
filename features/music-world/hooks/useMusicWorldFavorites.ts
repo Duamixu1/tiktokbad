@@ -4,17 +4,17 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { MusicAsset } from "../types/music";
 
-export const MUSIC_WORLD_STORAGE_KEY = "inboom:music-world:v1";
+export const MUSIC_WORLD_STORAGE_KEY = "inboom:music-world:v2";
 
 export type MusicWorldPersistedState = {
-  version: 1;
+  version: 2;
   favoriteMusicIds: string[];
   importedAssets: MusicAsset[];
   recentIslandIds: string[];
 };
 
 const emptyState: MusicWorldPersistedState = {
-  version: 1,
+  version: 2,
   favoriteMusicIds: [],
   importedAssets: [],
   recentIslandIds: [],
@@ -27,10 +27,10 @@ function readStoredState(): MusicWorldPersistedState {
     const raw = window.localStorage.getItem(MUSIC_WORLD_STORAGE_KEY);
     if (!raw) return emptyState;
     const parsed = JSON.parse(raw) as Partial<MusicWorldPersistedState>;
-    if (parsed.version !== 1) return emptyState;
+    if (parsed.version !== 2) return emptyState;
 
     return {
-      version: 1,
+      version: 2,
       favoriteMusicIds: Array.isArray(parsed.favoriteMusicIds)
         ? parsed.favoriteMusicIds.filter((id): id is string => typeof id === "string")
         : [],

@@ -49,19 +49,6 @@ export function MusicLibrary({ onExit }: MusicLibraryProps) {
 
           <img className="bottom-decor" src="/music-world/backgrounds/cozy_decor_with_turntable_and_books.png" alt="" />
 
-          <div className="action-area" aria-live="polite">
-            <button
-              className="enter-button"
-              type="button"
-              disabled={!selectedBook || selectedBook.id !== 'sweet'}
-              onClick={() => selectedBook?.id === 'sweet' && navigation.showTransition()}
-            >
-              {selectedBook ? `进入 ${selectedBook.title} 音乐岛` : '选择一本音乐书'}
-              <span aria-hidden="true">→</span>
-            </button>
-            <p>{selectedBook ? '已为你点亮这本音乐书' : '轻触书脊，翻开你的音乐人格'}</p>
-          </div>
-
           {view === 'transition' && selectedBook && (
             <BookOpenTransition book={selectedBook} onComplete={navigation.showIsland} />
           )}

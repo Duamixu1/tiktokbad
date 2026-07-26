@@ -70,6 +70,57 @@ test("keeps the mobile shell full-screen and the two favorites independent", asy
   assert.doesNotMatch(css, /\.camera-gallery small/);
 });
 
+test("keeps the music world immersive and the collection grid inside the viewport", async () => {
+  const [library, routeLibrary, routeIsland, island, sweetIsland, assets, videoSheet, styles, catalog] = await Promise.all([
+    readFile(new URL("../features/music-world/pages/MusicLibrary.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/music/music-world-page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/music/island/[id]/route-client.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../features/music-world/pages/IslandWorld.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../features/music-world/components/world/SweetIsland.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../features/music-world/data/musicAssets.ts", import.meta.url), "utf8"),
+    readFile(new URL("../features/music-world/components/video/VideoDetailSheet.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../features/music-world/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../public/media/catalog/catalog.json", import.meta.url), "utf8"),
+  ]);
+
+  assert.doesNotMatch(library, /action-area|enter-button|轻触书脊/);
+  assert.doesNotMatch(routeLibrary, /action-area|enter-button|music-favorites-entry/);
+  assert.doesNotMatch(island, /🌍|♥/);
+  assert.doesNotMatch(sweetIsland, /MusicPoint|<Html/);
+  for (const model of ["CatMusicModel", "LollipopMusicModel", "RainbowMusicModel"]) {
+    assert.match(sweetIsland, new RegExp(`name="${model}"`));
+  }
+  assert.match(sweetIsland, /onClick=\{selectModel\}/);
+  assert.match(sweetIsland, /work-020/);
+  assert.match(sweetIsland, /work-005/);
+  assert.match(sweetIsland, /work-028/);
+  assert.match(assets, /mediaCatalog\.works\.map/);
+  assert.match(assets, /vinylArtworkUrl\(work\.workId\)/);
+  assert.doesNotMatch(assets, /sweet-cat|sweet-candy|sweet-rainbow|card-g/);
+  assert.equal(JSON.parse(catalog).works.length, 43);
+  assert.match(routeIsland, /id === "sweet"\s*\?\s*musicAssets/);
+  assert.match(videoSheet, /<img src=\{item\.cover\} alt="" \/>/);
+  assert.match(styles, /\.music-world-root\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*100%;[^}]*min-width:\s*0;/s);
+  for (const selector of [".music-library", ".inspiration-calendar", ".island-world"]) {
+    assert.match(
+      styles,
+      new RegExp(`\\${selector}\\s*\\{[^}]*width:\\s*100%;[^}]*max-width:\\s*460px;`, "s"),
+    );
+  }
+  assert.doesNotMatch(styles, /width:\s*min\(100vw,\s*460px\)/);
+  assert.match(styles, /\.hero:has\(\.music-world-exit,\s*\.music-route-home\) \.library-tagline\s*\{[^}]*margin-left:\s*52px;/s);
+  assert.match(styles, /\.video-card\s*\{[^}]*max-height:\s*100%;[^}]*backdrop-filter:\s*blur\(24px\)/s);
+  assert.match(styles, /\.video-card-icon\s*\{[^}]*border-radius:\s*50%;/s);
+  assert.match(styles, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(styles, /\.collection-card\s*\{[^}]*min-width:\s*0;[^}]*max-width:\s*100%;/s);
+  assert.doesNotMatch(styles, /\.collection-grid\s*\{[^}]*\n\s*columns:/s);
+  await assert.rejects(
+    access(new URL("../features/music-world/components/music/MusicPoint.tsx", import.meta.url)),
+  );
+  await access(new URL("../vinyl-artwork-source/1.png", import.meta.url));
+  await assert.rejects(access(new URL("../拼豆唱片素材/1.png", import.meta.url)));
+});
+
 test("uses a real camera and calls the same-origin recommendation route", async () => {
   const [page, client, route, provider] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),

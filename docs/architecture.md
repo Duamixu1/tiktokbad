@@ -34,6 +34,8 @@ rerankImages(query, candidates)        // candidate scores
 
 ## 媒体与离线索引
 
+产品界面统一通过 `lib/media-catalog.ts` 读取已生成的 `public/media/catalog/catalog.json`；首页、发布接口和音爆馆共享同一组 43 个 `workId`，不在功能模块内复制作品记录。原始素材仅由媒体生成脚本从 `source-media/` 的英文入口读取。
+
 1. `media/catalog-source.json` 为每篇作品声明 `contentType` 和 1～3 个权威样本；每篇必须且只能有一个 `primary`。
 2. 有原图的样本直接读取项目内原图；视频样本按人工指定的 `timestampSeconds` 抽取。单图只用 1 张，多图或风格视频使用 2～3 张。
 3. `npm run media:contact-sheet -- --work=12` 生成带时间点的缩略图联系表，辅助人工选帧。未标注的新作品会警告并保守回退到视频 20%、50%、80%。

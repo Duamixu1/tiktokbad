@@ -3,6 +3,7 @@ import type {
   RecommendationItem,
   RecommendationResponse,
 } from "@/lib/recommendations";
+import { vinylArtworkUrl } from "@/lib/media-catalog";
 
 import type { Category } from "../data/categories";
 import type { MusicAsset } from "../types/music";
@@ -27,10 +28,10 @@ export function recommendationToMusicAsset(
   const category = response.queryAnalysis.mood?.primary ?? fallbackCategory;
 
   return normalizeMusicAsset({
-    id: item.music.id,
+    id: item.workId,
     title: item.music.title,
     artist: item.music.artist,
-    cover: item.coverUrl,
+    cover: vinylArtworkUrl(item.workId),
     previewUrl: item.music.previewUrl,
     durationSeconds: item.music.durationSeconds,
     category,

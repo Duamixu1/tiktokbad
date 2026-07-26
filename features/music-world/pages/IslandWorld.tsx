@@ -49,10 +49,10 @@ export function IslandWorld({ onBack, assets }: IslandWorldProps) {
 
       <nav className="island-mode-tabs" aria-label="音屿浏览模式">
         <button type="button" aria-pressed={mode === 'world'} onClick={() => setMode('world')}>
-          <span aria-hidden="true">🌍</span>世界
+          世界
         </button>
         <button type="button" aria-pressed={mode === 'collection'} onClick={() => setMode('collection')}>
-          <span aria-hidden="true">♥</span>我的收藏
+          我的收藏
         </button>
       </nav>
 
