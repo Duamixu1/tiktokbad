@@ -19,6 +19,8 @@ const SEMANTICS_KEYS = ["event", "eventLabel", "subjects", "scene", "objects", "
 const MOOD_KEYS = ["primary", "secondary", "scores"];
 const EVENT_PATTERN = /^[a-z0-9_]{1,40}$/u;
 const RERANK_TIMEOUT_MS = 210_000;
+const RERANK_IMAGE_MAX_PIXELS = 262_144;
+const RERANK_IMAGE_MIN_PIXELS = 65_536;
 
 export { SCENE_ANALYSIS_VERSION };
 export const DASHSCOPE_ANALYSIS_PROMPT_VERSION =
@@ -496,7 +498,12 @@ export function createDashScopeProviders(
                 "查询图：",
               ].join(""),
             },
-            { type: "image_url", image_url: { url: dataUri(query) } },
+            {
+              type: "image_url",
+              image_url: { url: dataUri(query) },
+              min_pixels: RERANK_IMAGE_MIN_PIXELS,
+              max_pixels: RERANK_IMAGE_MAX_PIXELS,
+            },
             ...candidates.flatMap((candidate) => [
               {
                 type: "text",
@@ -505,6 +512,8 @@ export function createDashScopeProviders(
               {
                 type: "image_url",
                 image_url: { url: dataUri(candidate.image) },
+                min_pixels: RERANK_IMAGE_MIN_PIXELS,
+                max_pixels: RERANK_IMAGE_MAX_PIXELS,
               },
             ]),
           ],
@@ -519,8 +528,9 @@ export function createDashScopeProviders(
               model: config.rerankModel,
               messages: requestMessages,
               response_format: { type: "json_object" },
+              enable_thinking: false,
               temperature: 0,
-              max_tokens: 4096,
+              max_tokens: 2048,
             },
             signal,
             RERANK_TIMEOUT_MS,
