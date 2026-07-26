@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "@/features/music-world/styles.css";
 
 export const viewport: Viewport = {
   width: "device-width",

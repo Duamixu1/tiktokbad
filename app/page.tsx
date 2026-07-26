@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   type PhotoSource,
   type RecommendationItem,
   type RecommendationResponse,
   requestRecommendations,
 } from "@/lib/recommendations";
+import { recommendationToMusicAsset } from "@/features/music-world/adapters/from-recommendation";
+import { useMusicWorldFavorites } from "@/features/music-world/hooks/useMusicWorldFavorites";
 import sourceCatalog from "@/media/catalog-source.json";
 
 type Screen =
@@ -14,6 +17,7 @@ type Screen =
   | "profile"
   | "functions"
   | "library"
+  | "music"
   | "create"
   | "review"
   | "success"
@@ -102,6 +106,16 @@ const PRESET_PHOTOS = [
   { id: "photo-02", src: "/media/presets/photo-2.jpg", label: "毕业人像" },
   { id: "photo-03", src: "/media/presets/photo-3.jpg", label: "园林人像" },
 ] as const;
+
+const EmbeddedMusicWorld = dynamic(
+  () => import("@/features/music-world/pages/MusicLibrary").then(
+    (module) => module.MusicLibrary,
+  ),
+  {
+    ssr: false,
+    loading: () => <div className="embedded-music-loading">正在打开音乐世界…</div>,
+  },
+);
 
 function emptyLibraryRecommendation(): RecommendationResponse {
   return {
@@ -719,7 +733,7 @@ function FunctionsScreen({ onNavigate }: { onNavigate: (screen: Screen) => void 
               <span>{item.label}</span>
             </button>
           ))}
-          <button type="button" className="library-function" onClick={() => onNavigate("library")}>
+          <button type="button" className="library-function" onClick={() => onNavigate("music")}>
             <Icon>♫</Icon><span>音爆馆</span><em>NEW</em>
           </button>
         </div>
@@ -758,6 +772,14 @@ function LibraryScreen({
       </div>
       <button type="button" className="ghost-home-button" onClick={() => onNavigate("feed")}>
         {count ? "返回首页继续浏览" : "去首页收藏"}
+      </button>
+      <button
+        type="button"
+        className="enter-music-world-button"
+        onClick={() => onNavigate("music")}
+      >
+        进入音乐世界
+        <span aria-hidden="true">→</span>
       </button>
       <span className="library-version">音爆馆 · 预览版</span>
     </section>
@@ -1217,6 +1239,7 @@ function MusicPicker({
   const [isPlaying, setIsPlaying] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const { isFavorite, toggleFavorite } = useMusicWorldFavorites();
   const audioRef = useRef<HTMLAudioElement>(null);
   const requestController = useRef<AbortController | null>(null);
   const resultCarouselRef = useRef<HTMLDivElement>(null);
@@ -1534,6 +1557,8 @@ function MusicPicker({
               >
               {recommendations.items.map((result) => {
                 const item = recommendationMusic(result);
+                const asset = recommendationToMusicAsset(recommendations, result);
+                const savedToMusicWorld = isFavorite(asset.id);
                 return (
                 <article
                   key={result.workId}
@@ -1566,6 +1591,15 @@ function MusicPicker({
                     <span className="match-bar" aria-label={`综合匹配度 ${item.match}%`}>
                       <span style={{ width: `${item.match}%` }} />
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`result-save-button${savedToMusicWorld ? " is-saved" : ""}`}
+                    onClick={() => toggleFavorite(asset)}
+                    aria-label={savedToMusicWorld ? `取消收藏 ${item.title}` : `收藏 ${item.title} 到音爆馆`}
+                  >
+                    <span aria-hidden="true">{savedToMusicWorld ? "♥" : "♡"}</span>
+                    {savedToMusicWorld ? "已收藏" : "收藏"}
                   </button>
                 </article>
                 );
@@ -2020,6 +2054,9 @@ export default function Home() {
         {screen === "functions" && <FunctionsScreen onNavigate={navigate} />}
         {screen === "library" && (
           <LibraryScreen collectedWorks={collectedWorks} onNavigate={navigate} />
+        )}
+        {screen === "music" && (
+          <EmbeddedMusicWorld onExit={() => navigate("functions")} />
         )}
         {screen === "create" && (
           <CameraScreen
