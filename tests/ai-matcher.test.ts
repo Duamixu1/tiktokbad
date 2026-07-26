@@ -682,6 +682,49 @@ test("repairs invalid qwen vl rerank score structure once", async () => {
   }
 });
 
+test("repairs one unambiguous unknown qwen vl candidate id without changing its score", async () => {
+  const config = getAiConfig({
+    DASHSCOPE_API_KEY: "test-key",
+    AI_EMBEDDING_DIMENSION: "2",
+  });
+  const originalFetch = globalThis.fetch;
+  let requestCount = 0;
+  globalThis.fetch = (async () => {
+    requestCount += 1;
+    return new Response(JSON.stringify({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            scores: [
+              { id: "candidate-a", score: 0.95 },
+              { id: "candidate-c", score: 0.89 },
+            ],
+          }),
+        },
+      }],
+    }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  try {
+    const scores = await createDashScopeProviders(config).rerank.rerankImages(
+      query,
+      [
+        { id: "candidate-a", image: query },
+        { id: "candidate-b", image: query },
+      ],
+    );
+    assert.equal(requestCount, 1);
+    assert.deepEqual(scores, [
+      { id: "candidate-a", score: 0.95 },
+      { id: "candidate-b", score: 0.89 },
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("rejects incomplete qwen vl rerank output after one repair", async () => {
   const config = getAiConfig({
     DASHSCOPE_API_KEY: "test-key",

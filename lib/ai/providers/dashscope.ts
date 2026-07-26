@@ -306,6 +306,42 @@ function parseRerankScores(
   return scores;
 }
 
+function repairSingleUnknownRerankId(
+  value: unknown,
+  candidateIds: readonly string[],
+) {
+  const root = record(value);
+  if (!root || !Array.isArray(root.scores) || root.scores.length !== candidateIds.length) {
+    return value;
+  }
+
+  const expectedIds = new Set(candidateIds);
+  const seenExpectedIds = new Set<string>();
+  const unknownIndexes: number[] = [];
+  for (const [index, value] of root.scores.entries()) {
+    const item = record(value);
+    if (!item || typeof item.id !== "string") return value;
+    if (!expectedIds.has(item.id)) {
+      unknownIndexes.push(index);
+      continue;
+    }
+    if (seenExpectedIds.has(item.id)) return value;
+    seenExpectedIds.add(item.id);
+  }
+  const missingIds = candidateIds.filter((id) => !seenExpectedIds.has(id));
+  if (unknownIndexes.length !== 1 || missingIds.length !== 1) return value;
+
+  const unknownIndex = unknownIndexes[0];
+  const unknownItem = record(root.scores[unknownIndex]);
+  if (!unknownItem) return value;
+  return {
+    ...root,
+    scores: root.scores.map((item, index) =>
+      index === unknownIndex ? { ...unknownItem, id: missingIds[0] } : item
+    ),
+  };
+}
+
 export function createDashScopeProviders(
   config: AiConfig,
 ): AiProviders {
@@ -498,7 +534,10 @@ export function createDashScopeProviders(
         };
         const parseContent = (content: string) => {
           try {
-            return parseRerankScores(JSON.parse(content), candidateIds);
+            return parseRerankScores(
+              repairSingleUnknownRerankId(JSON.parse(content), candidateIds),
+              candidateIds,
+            );
           } catch (error) {
             if (error instanceof AiProviderError) throw error;
             throw new AiProviderError("多图精排返回的 JSON 无法解析");
@@ -524,6 +563,7 @@ export function createDashScopeProviders(
                   `上一份 JSON 未通过校验：${issue}。`,
                   "只修正 JSON 结构、候选 ID 覆盖和 score 数字类型或范围，保留上一份对各候选的视觉判断；",
                   `严格返回同一结构并恰好覆盖这 ${candidateIds.length} 个候选 ID 一次，不要解释。`,
+                  `唯一允许的候选 ID 列表为：${JSON.stringify(candidateIds)}。`,
                 ].join(""),
               }],
             },
