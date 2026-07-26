@@ -18,7 +18,7 @@ const ANALYSIS_KEYS = ["semantics", "mood", "evidence"];
 const SEMANTICS_KEYS = ["event", "eventLabel", "subjects", "scene", "objects", "lighting"];
 const MOOD_KEYS = ["primary", "secondary", "scores"];
 const EVENT_PATTERN = /^[a-z0-9_]{1,40}$/u;
-const RERANK_TIMEOUT_MS = 165_000;
+const RERANK_TIMEOUT_MS = 210_000;
 
 export { SCENE_ANALYSIS_VERSION };
 export const DASHSCOPE_ANALYSIS_PROMPT_VERSION =

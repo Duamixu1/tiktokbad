@@ -21,7 +21,7 @@ export const runtime = "nodejs";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_LIBRARY_WORKS = 100;
-const RECOMMENDATION_TIMEOUT_MS = 180_000;
+const RECOMMENDATION_TIMEOUT_MS = 230_000;
 const ALLOWED_IMAGE_TYPES = new Set<ImageInput["mimeType"]>([
   "image/jpeg",
   "image/png",
